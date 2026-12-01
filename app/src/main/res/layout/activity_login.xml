@@ -1,164 +1,448 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- Login: email + OTP. Gradient header look, white email card, 6-box OTP entry with built-in keypad. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#FFFFFF"
-    android:fillViewport="true">
+    android:background="@drawable/login_bg_gradient">
 
-    <LinearLayout
+    <ImageView
+        android:layout_width="match_parent"
+        android:layout_height="140dp"
+        android:layout_gravity="bottom"
+        android:importantForAccessibility="no"
+        android:scaleType="fitXY"
+        android:src="@drawable/login_wave"/>
+
+    <ScrollView
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:orientation="vertical"
-        android:gravity="center"
-        android:padding="28dp">
-
-        <FrameLayout
-            android:layout_width="64dp"
-            android:layout_height="64dp"
-            android:background="@drawable/bg_icon_chip">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="center"
-                android:text="&#128172;"
-                android:textSize="28sp"/>
-        </FrameLayout>
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
-            android:text="Log in"
-            android:textColor="#16213E"
-            android:textStyle="bold"
-            android:textSize="24sp"/>
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:text="with Email + OTP"
-            android:textColor="#8A8FA3"
-            android:textSize="13sp"/>
-
-        <EditText
-            android:id="@+id/etEmail"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="32dp"
-            android:background="@drawable/bg_login_input"
-            android:autofillHints="emailAddress"
-            android:hint="Email address"
-            android:inputType="textEmailAddress"
-            android:imeOptions="actionSend"
-            android:maxLength="254"
-            android:maxLines="1"
-            android:padding="16dp"
-            android:textColor="#16213E"
-            android:textColorHint="#B0B5C4"
-            android:textSize="15sp"/>
-
-        <TextView
-            android:id="@+id/btnSendOtp"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
-            android:background="@drawable/bg_login_button"
-            android:gravity="center"
-            android:minHeight="54dp"
-            android:padding="16dp"
-            android:text="Send OTP"
-            android:textColor="#FFFFFF"
-            android:textStyle="bold"
-            android:textSize="16sp"/>
+        android:fillViewport="true"
+        android:overScrollMode="never">
 
         <LinearLayout
-            android:id="@+id/otpSection"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:layout_marginTop="20dp"
-            android:visibility="gone">
+            android:paddingStart="24dp"
+            android:paddingEnd="24dp"
+            android:paddingTop="12dp"
+            android:paddingBottom="24dp">
 
-            <EditText
-                android:id="@+id/etOtp"
+            <!-- top bar: back arrow (OTP step only) + title -->
+            <FrameLayout
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:background="@drawable/bg_login_input"
-                android:gravity="center"
-                android:hint="6-digit OTP"
-                android:inputType="number"
-                android:maxLength="6"
-                android:padding="14dp"
-                android:textColor="#16213E"
-                android:textColorHint="#B0B5C4"
-                android:textSize="20sp"
-                android:letterSpacing="0.3"/>
-
-            <TextView
-                android:id="@+id/btnVerifyOtp"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="14dp"
-                android:background="@drawable/bg_login_button"
-                android:gravity="center"
-                android:minHeight="54dp"
-                android:padding="16dp"
-                android:text="Verify &amp; Log in"
-                android:textColor="#FFFFFF"
-                android:textStyle="bold"
-                android:textSize="16sp"/>
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="14dp"
-                android:orientation="horizontal">
+                android:layout_height="52dp">
 
                 <TextView
-                    android:id="@+id/btnChangeEmail"
-                    android:layout_width="0dp"
-                    android:layout_weight="1"
+                    android:id="@+id/btnBack"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:layout_gravity="center_vertical"
+                    android:background="@drawable/login_key_ripple"
+                    android:contentDescription="Change email"
+                    android:gravity="center"
+                    android:text="&#8592;"
+                    android:textColor="#FFFFFF"
+                    android:textSize="26sp"
+                    android:visibility="gone"/>
+
+                <TextView
+                    android:id="@+id/tvTitle"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:minHeight="48dp"
-                    android:gravity="center_vertical"
-                    android:padding="12dp"
-                    android:text="Change email"
-                    android:textColor="#6C63FF"
+                    android:layout_gravity="center"
+                    android:text="Log in"
+                    android:textColor="#FFFFFF"
+                    android:textSize="20sp"
+                    android:textStyle="bold"/>
+            </FrameLayout>
+
+            <!-- app icon -->
+            <FrameLayout
+                android:layout_width="110dp"
+                android:layout_height="110dp"
+                android:layout_gravity="center_horizontal"
+                android:layout_marginTop="16dp"
+                android:background="@drawable/bg_icon_chip">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center"
+                    android:text="&#128172;"
+                    android:textSize="48sp"/>
+            </FrameLayout>
+
+            <!-- status / error line (both steps) -->
+            <TextView
+                android:id="@+id/tvLoginStatus"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="18dp"
+                android:minHeight="22dp"
+                android:gravity="center"
+                android:textColor="#FFFFFF"
+                android:textSize="14sp"/>
+
+            <!-- STEP 1: email card -->
+            <LinearLayout
+                android:id="@+id/emailSection"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:background="@drawable/login_card"
+                android:elevation="6dp"
+                android:orientation="vertical"
+                android:paddingStart="26dp"
+                android:paddingEnd="26dp"
+                android:paddingTop="24dp"
+                android:paddingBottom="56dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Email address"
+                    android:textColor="#7B82A8"
+                    android:textSize="13sp"
+                    android:textStyle="bold"/>
+
+                <EditText
+                    android:id="@+id/etEmail"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:autofillHints="emailAddress"
+                    android:background="@null"
+                    android:hint="yourname@gmail.com"
+                    android:imeOptions="actionSend"
+                    android:inputType="textEmailAddress"
+                    android:maxLength="254"
+                    android:maxLines="1"
+                    android:paddingTop="10dp"
+                    android:paddingBottom="10dp"
+                    android:textColor="#1F2A5C"
+                    android:textColorHint="#B0B5C4"
+                    android:textSize="18sp"/>
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="1.5dp"
+                    android:background="#591F2A5C"/>
+
+                <TextView
+                    android:id="@+id/tvFooterNote"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="22dp"
+                    android:gravity="center"
+                    android:text="We will email you a 6-digit one-time password (OTP) to sign you in."
+                    android:textColor="#1F2A5C"
                     android:textSize="14sp"/>
+            </LinearLayout>
+
+            <!-- round "send" button overlapping the bottom edge of the card -->
+            <TextView
+                android:id="@+id/btnSendOtp"
+                android:layout_width="84dp"
+                android:layout_height="84dp"
+                android:layout_gravity="center_horizontal"
+                android:layout_marginTop="-42dp"
+                android:background="@drawable/login_round_button"
+                android:contentDescription="Send OTP"
+                android:elevation="10dp"
+                android:gravity="center"
+                android:text="&#8594;"
+                android:textColor="#FFFFFF"
+                android:textSize="30sp"/>
+
+            <!-- STEP 2: OTP entry -->
+            <LinearLayout
+                android:id="@+id/otpSection"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <TextView
+                    android:id="@+id/tvOtpInfo"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:textColor="#FFFFFF"
+                    android:textSize="15sp"/>
+
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center_horizontal"
+                    android:layout_marginTop="20dp"
+                    android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/otpBox0"
+                    android:layout_width="46dp"
+                    android:layout_height="56dp"
+                    android:layout_marginStart="5dp"
+                    android:layout_marginEnd="5dp"
+                    android:background="@drawable/login_otp_box_empty"
+                    android:gravity="center"
+                    android:textColor="#1F2A5C"
+                    android:textSize="26sp"
+                    android:textStyle="bold"/>
+                <TextView
+                    android:id="@+id/otpBox1"
+                    android:layout_width="46dp"
+                    android:layout_height="56dp"
+                    android:layout_marginStart="5dp"
+                    android:layout_marginEnd="5dp"
+                    android:background="@drawable/login_otp_box_empty"
+                    android:gravity="center"
+                    android:textColor="#1F2A5C"
+                    android:textSize="26sp"
+                    android:textStyle="bold"/>
+                <TextView
+                    android:id="@+id/otpBox2"
+                    android:layout_width="46dp"
+                    android:layout_height="56dp"
+                    android:layout_marginStart="5dp"
+                    android:layout_marginEnd="5dp"
+                    android:background="@drawable/login_otp_box_empty"
+                    android:gravity="center"
+                    android:textColor="#1F2A5C"
+                    android:textSize="26sp"
+                    android:textStyle="bold"/>
+                <TextView
+                    android:id="@+id/otpBox3"
+                    android:layout_width="46dp"
+                    android:layout_height="56dp"
+                    android:layout_marginStart="5dp"
+                    android:layout_marginEnd="5dp"
+                    android:background="@drawable/login_otp_box_empty"
+                    android:gravity="center"
+                    android:textColor="#1F2A5C"
+                    android:textSize="26sp"
+                    android:textStyle="bold"/>
+                <TextView
+                    android:id="@+id/otpBox4"
+                    android:layout_width="46dp"
+                    android:layout_height="56dp"
+                    android:layout_marginStart="5dp"
+                    android:layout_marginEnd="5dp"
+                    android:background="@drawable/login_otp_box_empty"
+                    android:gravity="center"
+                    android:textColor="#1F2A5C"
+                    android:textSize="26sp"
+                    android:textStyle="bold"/>
+                <TextView
+                    android:id="@+id/otpBox5"
+                    android:layout_width="46dp"
+                    android:layout_height="56dp"
+                    android:layout_marginStart="5dp"
+                    android:layout_marginEnd="5dp"
+                    android:background="@drawable/login_otp_box_empty"
+                    android:gravity="center"
+                    android:textColor="#1F2A5C"
+                    android:textSize="26sp"
+                    android:textStyle="bold"/>
+                </LinearLayout>
 
                 <TextView
                     android:id="@+id/btnResendOtp"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:minHeight="48dp"
-                    android:padding="12dp"
-                    android:gravity="center_vertical|end"
+                    android:layout_gravity="center_horizontal"
+                    android:layout_marginTop="14dp"
+                    android:minHeight="44dp"
+                    android:gravity="center"
+                    android:paddingStart="16dp"
+                    android:paddingEnd="16dp"
                     android:text="Resend OTP"
-                    android:textColor="#6C63FF"
-                    android:textSize="14sp"/>
+                    android:textColor="#FFFFFF"
+                    android:textSize="15sp"
+                    android:textStyle="bold"/>
+
+                <TextView
+                    android:id="@+id/btnChangeEmail"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center_horizontal"
+                    android:minHeight="40dp"
+                    android:gravity="center"
+                    android:paddingStart="16dp"
+                    android:paddingEnd="16dp"
+                    android:text="Change email"
+                    android:textColor="#E6FFFFFF"
+                    android:textSize="13sp"/>
+
+                <!-- built-in keypad -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:orientation="vertical">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+                <TextView
+                    android:id="@+id/key1"
+                    android:layout_width="0dp"
+                    android:layout_height="62dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/login_key_ripple"
+                    android:gravity="center"
+                    android:text="1"
+                    android:textColor="#FFFFFF"
+                    android:textSize="28sp"
+                    android:fontFamily="sans-serif-light"
+                    android:contentDescription="1"/>
+                <TextView
+                    android:id="@+id/key2"
+                    android:layout_width="0dp"
+                    android:layout_height="62dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/login_key_ripple"
+                    android:gravity="center"
+                    android:text="2"
+                    android:textColor="#FFFFFF"
+                    android:textSize="28sp"
+                    android:fontFamily="sans-serif-light"
+                    android:contentDescription="2"/>
+                <TextView
+                    android:id="@+id/key3"
+                    android:layout_width="0dp"
+                    android:layout_height="62dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/login_key_ripple"
+                    android:gravity="center"
+                    android:text="3"
+                    android:textColor="#FFFFFF"
+                    android:textSize="28sp"
+                    android:fontFamily="sans-serif-light"
+                    android:contentDescription="3"/>
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+                <TextView
+                    android:id="@+id/key4"
+                    android:layout_width="0dp"
+                    android:layout_height="62dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/login_key_ripple"
+                    android:gravity="center"
+                    android:text="4"
+                    android:textColor="#FFFFFF"
+                    android:textSize="28sp"
+                    android:fontFamily="sans-serif-light"
+                    android:contentDescription="4"/>
+                <TextView
+                    android:id="@+id/key5"
+                    android:layout_width="0dp"
+                    android:layout_height="62dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/login_key_ripple"
+                    android:gravity="center"
+                    android:text="5"
+                    android:textColor="#FFFFFF"
+                    android:textSize="28sp"
+                    android:fontFamily="sans-serif-light"
+                    android:contentDescription="5"/>
+                <TextView
+                    android:id="@+id/key6"
+                    android:layout_width="0dp"
+                    android:layout_height="62dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/login_key_ripple"
+                    android:gravity="center"
+                    android:text="6"
+                    android:textColor="#FFFFFF"
+                    android:textSize="28sp"
+                    android:fontFamily="sans-serif-light"
+                    android:contentDescription="6"/>
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+                <TextView
+                    android:id="@+id/key7"
+                    android:layout_width="0dp"
+                    android:layout_height="62dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/login_key_ripple"
+                    android:gravity="center"
+                    android:text="7"
+                    android:textColor="#FFFFFF"
+                    android:textSize="28sp"
+                    android:fontFamily="sans-serif-light"
+                    android:contentDescription="7"/>
+                <TextView
+                    android:id="@+id/key8"
+                    android:layout_width="0dp"
+                    android:layout_height="62dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/login_key_ripple"
+                    android:gravity="center"
+                    android:text="8"
+                    android:textColor="#FFFFFF"
+                    android:textSize="28sp"
+                    android:fontFamily="sans-serif-light"
+                    android:contentDescription="8"/>
+                <TextView
+                    android:id="@+id/key9"
+                    android:layout_width="0dp"
+                    android:layout_height="62dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/login_key_ripple"
+                    android:gravity="center"
+                    android:text="9"
+                    android:textColor="#FFFFFF"
+                    android:textSize="28sp"
+                    android:fontFamily="sans-serif-light"
+                    android:contentDescription="9"/>
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+
+                <View
+                    android:layout_width="0dp"
+                    android:layout_height="62dp"
+                    android:layout_weight="1"/>
+                <TextView
+                    android:id="@+id/key0"
+                    android:layout_width="0dp"
+                    android:layout_height="62dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/login_key_ripple"
+                    android:gravity="center"
+                    android:text="0"
+                    android:textColor="#FFFFFF"
+                    android:textSize="28sp"
+                    android:fontFamily="sans-serif-light"
+                    android:contentDescription="0"/>
+                <TextView
+                    android:id="@+id/keyBackspace"
+                    android:layout_width="0dp"
+                    android:layout_height="62dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/login_key_ripple"
+                    android:gravity="center"
+                    android:text="&#9003;"
+                    android:textColor="#FFFFFF"
+                    android:textSize="26sp"
+                    android:contentDescription="Delete"/>
+            </LinearLayout>
+                </LinearLayout>
             </LinearLayout>
         </LinearLayout>
-
-        <TextView
-            android:id="@+id/tvLoginStatus"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:gravity="center"
-            android:textColor="#8A8FA3"
-            android:textSize="13sp"/>
-
-        <TextView
-            android:id="@+id/tvFooterNote"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
-            android:gravity="center"
-            android:text="A 6-digit OTP will be emailed to you (check Spam too). One email works on one device at a time."
-            android:textColor="#B0B5C4"
-            android:textSize="12sp"/>
-
-    </LinearLayout>
-</ScrollView>
+    </ScrollView>
+</FrameLayout>
