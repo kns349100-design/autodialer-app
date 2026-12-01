@@ -1,6 +1,13 @@
 package com.autodialer.app
 
 import android.content.ClipboardManager
+import android.content.res.ColorStateList
+import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.LayerDrawable
+import android.graphics.drawable.RippleDrawable
+import android.graphics.drawable.ShapeDrawable
+import android.graphics.drawable.shapes.OvalShape
 import android.content.Context
 import android.content.Intent
 import android.os.Build
@@ -66,6 +73,7 @@ class LoginActivity : AppCompatActivity() {
             binding.otpBox3, binding.otpBox4, binding.otpBox5
         )
         onBackPressedDispatcher.addCallback(this, backToEmailCallback)
+        applyDesign()
 
         binding.btnSendOtp.onTap { requestOtp() }
         binding.btnResendOtp.onTap { requestOtp() }
@@ -127,14 +135,57 @@ class LoginActivity : AppCompatActivity() {
     private fun renderOtpBoxes() {
         otpBoxes.forEachIndexed { i, box ->
             box.text = if (i < otp.length) otp[i].toString() else ""
-            box.setBackgroundResource(
-                when {
-                    i < otp.length -> R.drawable.login_otp_box_filled
-                    i == otp.length && !busy -> R.drawable.login_otp_box_active
-                    else -> R.drawable.login_otp_box_empty
-                }
-            )
+            box.background = when {
+                i < otp.length -> otpBoxBackground(filled = true, active = false)
+                i == otp.length && !busy -> otpBoxBackground(filled = false, active = true)
+                else -> otpBoxBackground(filled = false, active = false)
+            }
         }
+    }
+
+    // ---------------------------------------------------------------- look (built in code - no extra drawable files)
+
+    private fun dp(value: Int): Float = value * resources.displayMetrics.density
+
+    private fun otpBoxBackground(filled: Boolean, active: Boolean): GradientDrawable =
+        GradientDrawable().apply {
+            cornerRadius = dp(12)
+            setColor(if (filled) Color.WHITE else 0x47FFFFFF)
+            if (active) setStroke(dp(2).toInt(), Color.WHITE)
+        }
+
+    /** Round press highlight used behind the number-pad keys and the back arrow. */
+    private fun keyRipple() = RippleDrawable(
+        ColorStateList(arrayOf(intArrayOf()), intArrayOf(0x33FFFFFF)), // plain colour
+        null,
+        ShapeDrawable(OvalShape()).apply { paint.color = Color.WHITE }
+    )
+
+    private fun applyDesign() {
+        // gradient header look
+        binding.root.background = GradientDrawable(
+            GradientDrawable.Orientation.TOP_BOTTOM,
+            intArrayOf(0xFF6D63F5.toInt(), 0xFF4B6FFF.toInt())
+        )
+        // white email card
+        binding.emailSection.background = GradientDrawable().apply {
+            setColor(Color.WHITE)
+            cornerRadius = dp(26)
+        }
+        // round gradient send button with a soft halo
+        val halo = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(0x66FFFFFF) }
+        val disc = GradientDrawable(
+            GradientDrawable.Orientation.LEFT_RIGHT,
+            intArrayOf(0xFF4B6FFF.toInt(), 0xFF8B5CF6.toInt())
+        ).apply { shape = GradientDrawable.OVAL }
+        val inset = dp(9).toInt()
+        binding.btnSendOtp.background = LayerDrawable(arrayOf(halo, disc)).also {
+            it.setLayerInset(1, inset, inset, inset, inset)
+        }
+        listOf(
+            binding.btnBack, binding.key0, binding.key1, binding.key2, binding.key3, binding.key4,
+            binding.key5, binding.key6, binding.key7, binding.key8, binding.key9, binding.keyBackspace
+        ).forEach { it.background = keyRipple() }
     }
 
     // ---------------------------------------------------------------- state restore
