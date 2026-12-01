@@ -7,24 +7,23 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
-import android.text.Editable
-import android.text.TextWatcher
 import android.view.View
 import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputMethodManager
+import android.widget.TextView
+import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.WindowCompat
 import com.autodialer.app.databinding.ActivityLoginBinding
 
 /**
- * Login with email + OTP (mailed by the backend). A correct OTP makes this device
- * the only active device for that email.
+ * Login with email + OTP (mailed by the backend). A correct OTP makes this device the only
+ * active device for that email.
  *
- * Improvements over the old version:
- *  - OTP step opens INSTANTLY on tap (no waiting for the slow server).
- *  - The pending OTP step survives leaving the app (e.g. to read the mail in Gmail) - no more
- *    going back to "enter email" and sending OTP again.
- *  - Every button gives touch feedback (press animation + vibration tick).
- *  - OTP auto-verifies as soon as 6 digits are entered; a freshly copied OTP is auto-pasted.
- *  - Resend wait is 30s (was 60s).
+ * Screen 1: email card + round "send" button.
+ * Screen 2: six OTP boxes with a built-in number pad. The code is verified automatically as soon
+ * as the 6th digit is entered. The OTP step survives leaving the app (e.g. to read the mail) and
+ * a freshly copied code is pasted automatically.
  */
 class LoginActivity : AppCompatActivity() {
 
@@ -35,7 +34,16 @@ class LoginActivity : AppCompatActivity() {
     private var countdownRunnable: Runnable? = null
     private var busy = false
 
+    /** Digits entered so far (0..6). */
+    private val otp = StringBuilder()
+    private lateinit var otpBoxes: List<TextView>
+
     private val pendingPrefs by lazy { SecurePrefs.open(applicationContext, "login_pending") }
+
+    /** While the OTP step is open, Back returns to the email step instead of leaving the app. */
+    private val backToEmailCallback = object : OnBackPressedCallback(false) {
+        override fun handleOnBackPressed() = backToEmailEntry()
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -49,27 +57,37 @@ class LoginActivity : AppCompatActivity() {
             return
         }
 
-        tap(binding.btnSendOtp) { requestOtp() }
-        tap(binding.btnResendOtp) { requestOtp() }
-        tap(binding.btnVerifyOtp) { verifyOtp() }
-        tap(binding.btnChangeEmail) { backToEmailEntry() }
+        // light status-bar icons on the gradient header
+        window.statusBarColor = 0xFF6D63F5.toInt()
+        WindowCompat.getInsetsController(window, binding.root).isAppearanceLightStatusBars = false
 
-        // keyboard "Send" key on the email field = Send OTP
+        otpBoxes = listOf(
+            binding.otpBox0, binding.otpBox1, binding.otpBox2,
+            binding.otpBox3, binding.otpBox4, binding.otpBox5
+        )
+        onBackPressedDispatcher.addCallback(this, backToEmailCallback)
+
+        binding.btnSendOtp.onTap { requestOtp() }
+        binding.btnResendOtp.onTap { requestOtp() }
+        binding.btnBack.onTap { backToEmailEntry() }
+        binding.btnChangeEmail.onTap { backToEmailEntry() }
+
+        // keyboard "Send" key on the email field = send OTP
         binding.etEmail.setOnEditorActionListener { _, actionId, _ ->
             if (actionId == EditorInfo.IME_ACTION_SEND || actionId == EditorInfo.IME_ACTION_DONE) {
                 requestOtp(); true
             } else false
         }
 
-        // auto-verify the moment 6 digits are in
-        binding.etOtp.addTextChangedListener(object : TextWatcher {
-            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
-            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
-            override fun afterTextChanged(s: Editable?) {
-                if ((s?.toString()?.count { it.isDigit() } ?: 0) == 6 && !busy) verifyOtp()
-            }
-        })
+        // built-in number pad
+        listOf(
+            binding.key0 to "0", binding.key1 to "1", binding.key2 to "2", binding.key3 to "3",
+            binding.key4 to "4", binding.key5 to "5", binding.key6 to "6", binding.key7 to "7",
+            binding.key8 to "8", binding.key9 to "9"
+        ).forEach { (key, digit) -> key.onTap { addDigit(digit) } }
+        binding.keyBackspace.onTap { removeDigit() }
 
+        renderOtpBoxes()
         restorePendingOtpStep()
     }
 
@@ -81,13 +99,43 @@ class LoginActivity : AppCompatActivity() {
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
-        if (hasFocus) pasteFreshOtpFromClipboard()
+        if (hasFocus && ::binding.isInitialized) pasteFreshOtpFromClipboard()
     }
 
-    // ---------------------------------------------------------------- touch feedback
+    // ---------------------------------------------------------------- OTP boxes
 
-    /** Click handler with press animation + vibration tick (shared helper, see UiFeedback.kt). */
-    private fun tap(view: View, action: () -> Unit) = view.onTap { action() }
+    private fun addDigit(digit: String) {
+        if (busy || otp.length >= OTP_LENGTH) return
+        otp.append(digit)
+        renderOtpBoxes()
+        if (otp.length == OTP_LENGTH) verifyOtp() // verify automatically on the 6th digit
+    }
+
+    private fun removeDigit() {
+        if (busy || otp.isEmpty()) return
+        otp.deleteCharAt(otp.length - 1)
+        renderOtpBoxes()
+    }
+
+    private fun setOtp(code: String) {
+        otp.setLength(0)
+        otp.append(code.filter { it.isDigit() }.take(OTP_LENGTH))
+        renderOtpBoxes()
+        if (otp.length == OTP_LENGTH && !busy) verifyOtp()
+    }
+
+    private fun renderOtpBoxes() {
+        otpBoxes.forEachIndexed { i, box ->
+            box.text = if (i < otp.length) otp[i].toString() else ""
+            box.setBackgroundResource(
+                when {
+                    i < otp.length -> R.drawable.login_otp_box_filled
+                    i == otp.length && !busy -> R.drawable.login_otp_box_active
+                    else -> R.drawable.login_otp_box_empty
+                }
+            )
+        }
+    }
 
     // ---------------------------------------------------------------- state restore
 
@@ -108,17 +156,15 @@ class LoginActivity : AppCompatActivity() {
             clearPending(); return
         }
         binding.etEmail.setText(email)
-        showOtpStep()
-        binding.tvLoginStatus.text = "OTP sent to ${EmailValidator.mask(email)} - enter it below"
+        showOtpStep(email)
         val left = RESEND_SECONDS - (ageMs / 1000).toInt()
         if (left > 0) startResendCountdown(left) else stopCountdown()
     }
 
     /** If the user just copied the 6-digit code from the mail, fill it in automatically. */
     private fun pasteFreshOtpFromClipboard() {
-        if (binding.otpSection.visibility != View.VISIBLE || busy) return
-        if (!binding.etOtp.text.isNullOrEmpty()) return
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return // can't tell if the copy is recent
+        if (binding.otpSection.visibility != View.VISIBLE || busy || otp.isNotEmpty()) return
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return // cannot tell if the copy is recent
         try {
             val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
             val clip = cm.primaryClip ?: return
@@ -127,8 +173,9 @@ class LoginActivity : AppCompatActivity() {
             if (sentAt == 0L || copiedAt < sentAt) return // copied before this OTP was sent
             val text = clip.getItemAt(0)?.text?.toString() ?: return
             val code = Regex("\\b\\d{6}\\b").find(text)?.value ?: return
-            binding.etOtp.setText(code) // the TextWatcher then auto-verifies
+            setOtp(code)
         } catch (e: Exception) {
+            // Clipboard not readable - the user simply types the code.
         }
     }
 
@@ -136,7 +183,7 @@ class LoginActivity : AppCompatActivity() {
 
     private fun validEmail(): String? {
         val email = EmailValidator.normalize(binding.etEmail.text.toString())
-        if (email == null) binding.tvLoginStatus.text = "Enter a valid email address"
+        if (email == null) binding.tvLoginStatus.text = "Please enter a valid email address."
         return email
     }
 
@@ -144,28 +191,28 @@ class LoginActivity : AppCompatActivity() {
         if (busy) return
         val email = validEmail() ?: return
         busy = true
-        binding.btnSendOtp.isEnabled = false
-        binding.btnResendOtp.isEnabled = false
-        binding.btnResendOtp.alpha = 0.5f
+        binding.btnSendOtp.setActionEnabled(false)
+        binding.btnResendOtp.setActionEnabled(false)
         binding.btnResendOtp.text = "Sending..."
 
-        // Open the OTP step immediately - do NOT make the user stare at the email screen while
-        // the (slow, free) backend works.
-        showOtpStep()
-        binding.tvLoginStatus.text = "Sending OTP to ${EmailValidator.mask(email)}..."
-        startSlowHint("Still sending - the server can take a few extra seconds, hang on...")
+        // Open the OTP step immediately - never make the user stare at the email screen while the
+        // (slow, free) backend works.
+        showOtpStep(email)
+        binding.tvLoginStatus.text = "Sending OTP..."
+        startSlowHint("Still sending. This can take a few seconds...")
 
         authManager.sendOtp(email) { success, message ->
             busy = false
             cancelSlowHint()
+            renderOtpBoxes()
             if (success) {
                 savePending(email)
-                binding.tvLoginStatus.text = "OTP sent to ${EmailValidator.mask(email)} - check inbox (and spam)"
+                binding.tvLoginStatus.text = "OTP sent. Please check your inbox and spam folder."
                 startResendCountdown(RESEND_SECONDS)
             } else {
-                // stay on the OTP step so the user can just tap Resend
+                // stay on the OTP step so the user can simply tap Resend
                 stopCountdown()
-                binding.btnResendOtp.isEnabled = true
+                binding.btnResendOtp.setActionEnabled(true)
                 binding.tvLoginStatus.text = message
             }
         }
@@ -174,16 +221,15 @@ class LoginActivity : AppCompatActivity() {
     private fun verifyOtp() {
         if (busy) return
         val email = validEmail() ?: return
-        val otp = binding.etOtp.text.toString().filter { it.isDigit() }
-        if (otp.length != 6) {
-            binding.tvLoginStatus.text = "Enter the 6-digit OTP"
+        if (otp.length != OTP_LENGTH) {
+            binding.tvLoginStatus.text = "Please enter the 6-digit OTP."
             return
         }
         busy = true
-        binding.btnVerifyOtp.setActionEnabled(false)
+        renderOtpBoxes()
         binding.tvLoginStatus.text = "Verifying..."
-        startSlowHint("Still verifying - the server can take a few extra seconds, hang on...")
-        authManager.verifyOtp(email, otp) { success, message ->
+        startSlowHint("Still verifying. This can take a few seconds...")
+        authManager.verifyOtp(email, otp.toString()) { success, message ->
             cancelSlowHint()
             if (success) {
                 clearPending()
@@ -195,16 +241,15 @@ class LoginActivity : AppCompatActivity() {
                 // Wait for this email's plan / trial to be restored from the server BEFORE opening
                 // the app, so a returning customer never sees a "no plan" screen by mistake.
                 binding.tvLoginStatus.text = "Signed in. Restoring your plan..."
-                binding.btnVerifyOtp.setActionEnabled(false)
                 subscriptions.restoreAfterLogin {
                     busy = false
                     if (!isFinishing && !isDestroyed) goToMain()
                 }
             } else {
                 busy = false
-                binding.btnVerifyOtp.setActionEnabled(true)
                 binding.tvLoginStatus.text = message
-                binding.etOtp.text?.clear() // ready to type / paste again
+                otp.setLength(0) // ready to enter the code again
+                renderOtpBoxes()
             }
         }
     }
@@ -222,25 +267,42 @@ class LoginActivity : AppCompatActivity() {
         }
     }
 
-    private fun showOtpStep() {
-        binding.otpSection.visibility = View.VISIBLE
-        binding.tvFooterNote.visibility = View.GONE
+    // ---------------------------------------------------------------- step switching
+
+    private fun showOtpStep(email: String) {
+        binding.emailSection.visibility = View.GONE
         binding.btnSendOtp.visibility = View.GONE
+        binding.otpSection.visibility = View.VISIBLE
+        binding.btnBack.visibility = View.VISIBLE
+        binding.tvTitle.text = "Enter Verification Code"
+        binding.tvOtpInfo.text = "We have sent a 6-digit OTP to\n${EmailValidator.mask(email)}"
         binding.etEmail.isEnabled = false
-        binding.etOtp.requestFocus()
+        backToEmailCallback.isEnabled = true
+        hideKeyboard()
+        renderOtpBoxes()
     }
 
     private fun backToEmailEntry() {
+        if (busy) return
         stopCountdown()
         clearPending()
+        otp.setLength(0)
+        renderOtpBoxes()
         binding.otpSection.visibility = View.GONE
-        binding.tvFooterNote.visibility = View.VISIBLE
+        binding.btnBack.visibility = View.GONE
+        binding.emailSection.visibility = View.VISIBLE
         binding.btnSendOtp.visibility = View.VISIBLE
-        binding.btnSendOtp.isEnabled = true
-        binding.etEmail.isEnabled = true
-        binding.etOtp.text?.clear()
+        binding.btnSendOtp.setActionEnabled(true)
+        binding.tvTitle.text = "Log in"
         binding.tvLoginStatus.text = ""
+        binding.etEmail.isEnabled = true
+        backToEmailCallback.isEnabled = false
         binding.etEmail.requestFocus()
+    }
+
+    private fun hideKeyboard() {
+        val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
+        imm.hideSoftInputFromWindow(binding.root.windowToken, 0)
     }
 
     private fun startResendCountdown(seconds: Int) {
@@ -249,14 +311,12 @@ class LoginActivity : AppCompatActivity() {
         val runnable = object : Runnable {
             override fun run() {
                 if (left > 0) {
-                    binding.btnResendOtp.isEnabled = false
-                    binding.btnResendOtp.alpha = 0.5f
+                    binding.btnResendOtp.setActionEnabled(false)
                     binding.btnResendOtp.text = "Resend OTP in ${left}s"
                     left--
                     handler.postDelayed(this, 1000)
                 } else {
-                    binding.btnResendOtp.isEnabled = true
-                    binding.btnResendOtp.alpha = 1f
+                    binding.btnResendOtp.setActionEnabled(true)
                     binding.btnResendOtp.text = "Resend OTP"
                 }
             }
@@ -272,7 +332,7 @@ class LoginActivity : AppCompatActivity() {
         binding.btnResendOtp.text = "Resend OTP"
     }
 
-    /** Shows a reassuring message if the backend hasn't responded within a few seconds. */
+    /** Shows a reassuring message if the backend has not responded within a few seconds. */
     private fun startSlowHint(message: String) {
         cancelSlowHint()
         val runnable = Runnable { binding.tvLoginStatus.text = message }
@@ -291,6 +351,8 @@ class LoginActivity : AppCompatActivity() {
     }
 
     companion object {
+        private const val OTP_LENGTH = 6
+
         /** Keep in sync with OTP_RESEND_COOLDOWN_SECONDS in backend/Code.gs. */
         private const val RESEND_SECONDS = 30
     }
