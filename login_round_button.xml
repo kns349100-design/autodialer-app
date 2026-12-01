@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- soft white halo around the button -->
+    <item>
+        <shape android:shape="oval">
+            <solid android:color="#66FFFFFF"/>
+        </shape>
+    </item>
+    <item android:top="9dp" android:bottom="9dp" android:left="9dp" android:right="9dp">
+        <shape android:shape="oval">
+            <gradient
+                android:angle="0"
+                android:startColor="#4B6FFF"
+                android:endColor="#8B5CF6"/>
+        </shape>
+    </item>
+</layer-list>
