@@ -11,11 +11,11 @@ ROOT=$(cd "$(dirname "$0")/.." && pwd); SRC="$ROOT/app/src/main/java/com/autodia
 CP="$JARS/junit4.jar:$JARS/hamcrest-core.jar"; STD="$KOTLINC/../lib/kotlin-stdlib.jar"; OUT=$(mktemp -d)
 
 echo "== 1/3 unit + architecture-guard tests"
-PURE="CallSequencer NumberParser PhoneUtils DialResolver CallStateTracker DurableFile DataCipher DialJournal RecoveryReconciler KeepAlive BatteryExemption PiiScrubber EmailValidator"
+PURE="CallSequencer SheetLabels ImportAnalyzer LeadRows NumberParser PhoneUtils DialResolver CallStateTracker DurableFile DataCipher DialJournal RecoveryReconciler KeepAlive BatteryExemption PiiScrubber EmailValidator"
 FILES=""; for f in $PURE; do FILES="$FILES $SRC/$f.kt"; done
 "$KOTLINC/kotlinc" -nowarn $FILES "$ROOT/tools/jvm-shims/Models.kt" "$TST"/*.kt -cp "$CP" -d "$OUT" 2>&1 | grep -v "^Picked" || true
 CLASSES=$(ls "$TST"/*Test.kt | xargs -n1 basename | sed 's/\.kt$//; s/^/com.autodialer.app./' | tr '\n' ' ')
-(cd "$ROOT/app" && java -cp "$OUT:$CP:$STD" org.junit.runner.JUnitCore $CLASSES com.autodialer.app.NumberParserLabelTest com.autodialer.app.NumberParserValidationTest com.autodialer.app.DialableTest 2>&1 | grep -v "^Picked\|^\s*at " | tee -a "$LOG")
+(cd "$ROOT/app" && java -cp "$OUT:$CP:$STD" org.junit.runner.JUnitCore $CLASSES com.autodialer.app.NumberParserLabelTest com.autodialer.app.NumberParserValidationTest com.autodialer.app.DialableTest com.autodialer.app.PhoneDisplayTest 2>&1 | grep -v "^Picked\|^\s*at " | tee -a "$LOG")
 
 echo "== 2/3 engine harness"
 "$ROOT/tools/engine-harness/run.sh" "$KOTLINC" "$JARS" 2>&1 | grep -v "^\s*at " | tee -a "$LOG"

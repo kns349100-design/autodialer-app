@@ -29,8 +29,8 @@ class ArchitectureGuardTest {
         assertEquals(emptyList<String>(), offenders(Regex("""\b(MD5|SHA1|DES|ECB|RC4|Random\(\)\.next)\b|MessageDigest\.getInstance\("(MD5|SHA-?1)"\)"""), setOf("DialJournal.kt")))
     }
     @Test fun `files are written only through the crash-safe encrypted helpers (CSV export is the one intentional exception)`() {
-        assertEquals(emptyList<String>(), offenders(Regex("""FileOutputStream|\.writeText\(|\.writeBytes\(|openFileOutput|FileWriter"""), setOf("DurableFile.kt", "DialJournal.kt", "CallLogActivity.kt")))
-        assertTrue(files.single { it.name == "CallLogActivity.kt" }.readText().contains("\"exports\""))
+        assertEquals(emptyList<String>(), offenders(Regex("""FileOutputStream|\.writeText\(|\.writeBytes\(|openFileOutput|FileWriter"""), setOf("DurableFile.kt", "DialJournal.kt", "CallLogCsv.kt")))
+        assertTrue(files.single { it.name == "CallLogCsv.kt" }.readText().contains("\"exports\""))
     }
     @Test fun `no world-readable modes, no cleartext URLs, no hard-coded secrets`() {
         assertEquals(emptyList<String>(), offenders(Regex("""MODE_WORLD_(READABLE|WRITEABLE)|"http://""")))

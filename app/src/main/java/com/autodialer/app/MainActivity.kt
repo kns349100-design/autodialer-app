@@ -9,7 +9,9 @@ import android.net.Uri
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.app.AppCompatDialog
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -48,6 +50,25 @@ class MainActivity : AppCompatActivity(), CallEngineListener {
         numberDraftStore.setDraft(binding.etNumbers.text.toString())
     }
 
+    // ---- screen state (see refreshDashboard) ----
+    /** True from the first dial until the session is paused, stopped, batch-limited or complete. */
+    private var sessionRunning = false
+    private var callStartedAt = 0L
+    private val callDurationsMs = mutableListOf<Long>()
+    /** The leads of the current list, kept so the completion screen can still count outcomes after the
+     * engine has already cleared its own list. */
+    private var leadsSnapshot: List<Lead> = emptyList()
+    private val timerHandler = android.os.Handler(android.os.Looper.getMainLooper())
+    private val timerRunnable = object : Runnable {
+        override fun run() {
+            updateCallTimer()
+            timerHandler.postDelayed(this, 1000)
+        }
+    }
+    private val completeBackCallback = object : OnBackPressedCallback(false) {
+        override fun handleOnBackPressed() = hideCompleteScreen()
+    }
+
     // Optional cap on how many calls to dial in one batch. Set via Settings > Batch Limit.
     // 0 = unlimited (dial the whole list).
     private var batchTargetPref = 0
@@ -57,6 +78,7 @@ class MainActivity : AppCompatActivity(), CallEngineListener {
         Manifest.permission.READ_PHONE_STATE
     )
     private val permissionRequestCode = 101
+    private val MAX_SKIPPED_ROWS = 30
 
     private val filePickerLauncher =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
@@ -108,6 +130,8 @@ class MainActivity : AppCompatActivity(), CallEngineListener {
 
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        applyHeaderStatusBar()
+        onBackPressedDispatcher.addCallback(this, completeBackCallback)
 
         sessionStore = SessionStore(this)
         callLogStore = CallLogStore(this)
@@ -147,8 +171,15 @@ class MainActivity : AppCompatActivity(), CallEngineListener {
         binding.btnImportImage.onTap { openImagePicker() }
         binding.btnLoadListTop.onTap { loadNumbersFromInput() }
         binding.btnStart.onTap { onStartClicked() }
+        binding.btnPause.onTap { engine.pause() }
         binding.btnStop.onTap { engine.stop() }
-        binding.btnFloatingStop.onTap { engine.stop() }
+        binding.btnOutcomeWhatsApp.onTap { engine.pendingLead()?.let { openWhatsAppWithMessage(it.phone) } }
+        binding.btnCompleteExport.onTap { exportTodayFromCompleteScreen() }
+        binding.btnCompleteNew.onTap { hideCompleteScreen() }
+        binding.btnCompleteSheets.onTap {
+            hideCompleteScreen()
+            startActivity(Intent(this, HistoryActivity::class.java))
+        }
         binding.btnSettings.onTap { settingsLauncher.launch(Intent(this, SettingsActivity::class.java)) }
         binding.btnRemoveList.onTap { confirmRemoveList() }
 
@@ -157,8 +188,8 @@ class MainActivity : AppCompatActivity(), CallEngineListener {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
             override fun afterTextChanged(s: android.text.Editable?) {
-                // List changed since the last Load - go back to light until user taps Load again.
-                setLoadButtonActive(false)
+                // The Load button is only "live" while there is something to load.
+                setLoadButtonActive(!s.isNullOrBlank())
                 // Always mirror the box into durable storage - this is what survives the app
                 // being killed while an image/file picker is open, and what late-arriving OCR
                 // results are checked against so nothing silently disappears.
@@ -178,6 +209,8 @@ class MainActivity : AppCompatActivity(), CallEngineListener {
         // number of default + custom options fit and adjust automatically.
         renderOutcomeOverlay()
 
+        refreshDashboard()
+
         if (sessionStore.hasSavedSession()) {
             if (engine.restoreIfAvailable()) {
                 adapter.setLeads(engine.leads)
@@ -192,7 +225,7 @@ class MainActivity : AppCompatActivity(), CallEngineListener {
                     pendingInfoOutcome = true
                 } else if (engine.pendingLead() != null) {
                     hideKeyboard()
-                    binding.overlayOutcome.visibility = android.view.View.VISIBLE
+                    showOutcomeOverlay()
                 }
             }
         }
@@ -416,9 +449,14 @@ class MainActivity : AppCompatActivity(), CallEngineListener {
         }
     }
 
+    /** Bottom button while no list is loaded: grey "Load numbers to start" until something is typed or pasted. */
     private fun setLoadButtonActive(active: Boolean) {
-        val drawableRes = if (active) R.drawable.bg_pill_load_active else R.drawable.bg_pill_load_idle
-        binding.btnLoadListTop.background = androidx.core.content.ContextCompat.getDrawable(this, drawableRes)
+        binding.btnLoadListTop.apply {
+            setBackgroundResource(if (active) R.drawable.ad_btn_primary else R.drawable.ad_btn_disabled)
+            setTextColor(if (active) android.graphics.Color.WHITE else android.graphics.Color.parseColor("#7B82A8"))
+            text = if (active) "Load numbers" else "Load numbers to start"
+            elevation = if (active) dp(6).toFloat() else 0f
+        }
     }
 
     private fun showBatchLimitDialog() {
@@ -445,80 +483,111 @@ class MainActivity : AppCompatActivity(), CallEngineListener {
         if (engine.hasActiveList()) {
             Toast.makeText(
                 this,
-                "Your current list is not finished yet. Complete it, or remove it with the ✕ button, before loading a new one.",
+                "Your current list is not finished yet. Complete it, or remove it, before loading a new one.",
                 Toast.LENGTH_LONG
             ).show()
             return
         }
         val raw = binding.etNumbers.text.toString()
-        val rawLines = raw.lines().map { it.trim() }.filter { it.isNotEmpty() }
-
-        val parsedLeads = mutableListOf<Lead>()
-        val unparsableLines = mutableListOf<String>()
-        var runningIndex = 1
-        for (line in rawLines) {
-            val leadsFromLine = extractLeadsFromLine(line, runningIndex)
-            if (leadsFromLine.isEmpty()) {
-                unparsableLines.add(line)
-            } else {
-                parsedLeads.addAll(leadsFromLine)
-                runningIndex += leadsFromLine.size
-            }
-        }
-
-        if (parsedLeads.isEmpty()) {
-            Toast.makeText(this, "No valid phone numbers found. Numbers must be 10-digit mobile numbers (starting with 6, 7, 8 or 9).", Toast.LENGTH_SHORT).show()
+        if (raw.isBlank()) {
+            Toast.makeText(this, "Paste or type some numbers first.", Toast.LENGTH_SHORT).show()
             return
         }
+        hideKeyboard()
+        // Permanent, all-time exclusion: once a number has ever been called through this app (any day,
+        // any past list) it can never be loaded again - the hard guarantee that nobody is called twice.
+        val report = ImportAnalyzer.analyze(raw, callLogStore.allCalledPhones())
+        binding.tvDuplicateInfo.text = ""
+        binding.tvDuplicateInfo.visibility = android.view.View.GONE
+        showImportCheck(report)
+    }
 
-        val seen = mutableSetOf<String>()
-        val duplicates = mutableListOf<String>()
-        val deduped = mutableListOf<Lead>()
-        for (lead in parsedLeads) {
-            val normalized = PhoneUtils.normalize(lead.phone)
-            if (seen.contains(normalized)) {
-                duplicates.add(lead.phone)
-            } else {
-                seen.add(normalized)
-                deduped.add(lead)
-            }
+    /** Bottom sheet: what will be loaded, what was skipped and why, and the consent confirmation. */
+    private fun showImportCheck(report: ImportReport) {
+        val view = layoutInflater.inflate(R.layout.dialog_import_check, null)
+        val dialog = android.app.Dialog(this, R.style.AdBottomSheetDialog)
+        dialog.setContentView(view)
+        dialog.window?.apply {
+            setGravity(android.view.Gravity.BOTTOM)
+            setLayout(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT)
         }
 
-        val warnings = mutableListOf<String>()
-        if (duplicates.isNotEmpty()) warnings.add("${duplicates.size} duplicate number(s) found and removed.")
-        if (unparsableLines.isNotEmpty()) warnings.add("${unparsableLines.size} line(s) did not contain a valid phone number and were skipped.")
+        val skippedTotal = report.skipped.size + report.alreadyCalled
+        val found = report.ready.size + report.duplicates + skippedTotal
+        view.findViewById<android.widget.TextView>(R.id.tvImportTitle).text =
+            if (found == 1) "1 number found" else "$found numbers found"
+        view.findViewById<android.widget.TextView>(R.id.tvImportReady).text = report.ready.size.toString()
+        view.findViewById<android.widget.TextView>(R.id.tvImportDupes).text = report.duplicates.toString()
+        view.findViewById<android.widget.TextView>(R.id.tvImportSkipped).text = skippedTotal.toString()
 
-        // Permanent, all-time exclusion: once a number has ever been called through this app
-        // (on any day, in any past list), it can never be loaded into a list again - this is
-        // the hard guarantee that no number gets called twice, not just a recent-days window.
-        val alreadyCalledPhones = callLogStore.allCalledPhones()
-        val neverCalled = deduped.filter { !alreadyCalledPhones.contains(PhoneUtils.normalize(it.phone)) }
-        val alreadyCalledCount = deduped.size - neverCalled.size
-        if (alreadyCalledCount > 0) {
-            warnings.add("$alreadyCalledCount number(s) were already called earlier and have been excluded.")
+        // skipped entries with their reasons
+        val list = view.findViewById<android.widget.LinearLayout>(R.id.llSkippedList)
+        val rows = report.skipped.take(MAX_SKIPPED_ROWS).map { it.text to it.reason }.toMutableList()
+        if (report.skipped.size > MAX_SKIPPED_ROWS) {
+            rows.add("+${report.skipped.size - MAX_SKIPPED_ROWS} more" to "Not valid mobile numbers")
         }
-        binding.tvDuplicateInfo.text = warnings.joinToString("\n")
-
-        if (neverCalled.isEmpty()) {
-            Toast.makeText(this, "All of these numbers have already been called.", Toast.LENGTH_LONG).show()
-            return
+        if (report.alreadyCalled > 0) {
+            rows.add("${report.alreadyCalled} number(s)" to "Already called earlier - never called twice")
+        }
+        rows.forEach { (title, reason) -> list.addView(skippedRow(title, reason)) }
+        if (rows.isEmpty()) {
+            view.findViewById<android.view.View>(R.id.tvSkippedHeading).visibility = android.view.View.GONE
+            view.findViewById<android.view.View>(R.id.svSkipped).visibility = android.view.View.GONE
+        } else if (rows.size > 4) {
+            view.findViewById<android.view.View>(R.id.svSkipped).layoutParams.height = dp(210)
         }
 
-        // Consent confirmation happens once right here at load time, instead of a checkbox
-        // sitting on the main screen at all times.
-        androidx.appcompat.app.AlertDialog.Builder(this)
-            .setTitle("Confirm before loading")
-            .setMessage("Please confirm that you are authorized to contact these ${neverCalled.size} numbers.")
-            .setPositiveButton("Yes, load list") { _, _ ->
-                engine.loadLeads(neverCalled, "Session ${System.currentTimeMillis()}")
+        val consent = view.findViewById<android.widget.TextView>(R.id.tvImportConsent)
+        val confirm = view.findViewById<android.widget.TextView>(R.id.btnImportConfirm)
+        if (report.ready.isEmpty()) {
+            consent.visibility = android.view.View.GONE
+            confirm.text = "Close"
+            confirm.onTap { dialog.dismiss() }
+        } else {
+            consent.text = "Please confirm you are authorized to contact these ${report.ready.size} numbers."
+            confirm.text = "Confirm and load ${report.ready.size}"
+            confirm.onTap {
+                dialog.dismiss()
+                engine.loadLeads(report.ready, "Session ${System.currentTimeMillis()}")
                 adapter.setLeads(engine.leads)
-                refreshDashboard()
-                setLoadButtonActive(true)
                 binding.etNumbers.setText("") // these numbers are now a committed list, not a draft
-                Toast.makeText(this, "${neverCalled.size} numbers loaded.", Toast.LENGTH_SHORT).show()
+                refreshDashboard()
+                Toast.makeText(this, "${report.ready.size} numbers loaded.", Toast.LENGTH_SHORT).show()
             }
-            .setNegativeButton("Cancel", null)
-            .show()
+        }
+        dialog.show()
+    }
+
+    private fun skippedRow(title: String, reason: String): android.view.View {
+        val row = android.widget.LinearLayout(this).apply {
+            orientation = android.widget.LinearLayout.HORIZONTAL
+            gravity = android.view.Gravity.CENTER_VERTICAL
+            setBackgroundResource(R.drawable.ad_skip_row)
+            setPadding(dp(14), dp(8), dp(14), dp(8))
+            layoutParams = android.widget.LinearLayout.LayoutParams(
+                android.widget.LinearLayout.LayoutParams.MATCH_PARENT,
+                android.widget.LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { bottomMargin = dp(8) }
+        }
+        val dot = android.view.View(this).apply {
+            setBackgroundResource(R.drawable.ad_circle_red_dot)
+            layoutParams = android.widget.LinearLayout.LayoutParams(dp(8), dp(8)).apply { marginEnd = dp(12) }
+        }
+        val texts = android.widget.LinearLayout(this).apply { orientation = android.widget.LinearLayout.VERTICAL }
+        texts.addView(android.widget.TextView(this).apply {
+            text = title
+            textSize = 12.5f
+            setTextColor(android.graphics.Color.parseColor("#1F2A5C"))
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+        })
+        texts.addView(android.widget.TextView(this).apply {
+            text = reason
+            textSize = 10.5f
+            setTextColor(android.graphics.Color.parseColor("#7B82A8"))
+        })
+        row.addView(dot)
+        row.addView(texts)
+        return row
     }
 
     private fun onStartClicked() {
@@ -568,7 +637,8 @@ class MainActivity : AppCompatActivity(), CallEngineListener {
         binding.tvDuplicateInfo.text = ""
         adapter.setLeads(engine.leads)
         binding.overlayOutcome.visibility = android.view.View.GONE
-        binding.btnFloatingStop.visibility = android.view.View.GONE
+        sessionRunning = false
+        stopCallTimer(freeze = false)
         setLoadButtonActive(false)
         refreshDashboard()
     }
@@ -650,25 +720,20 @@ class MainActivity : AppCompatActivity(), CallEngineListener {
             val row = android.widget.LinearLayout(this).apply {
                 orientation = android.widget.LinearLayout.HORIZONTAL
                 layoutParams = android.widget.LinearLayout.LayoutParams(
-                    android.widget.LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f
-                ).apply { topMargin = dp(4); bottomMargin = dp(4) }
+                    android.widget.LinearLayout.LayoutParams.MATCH_PARENT, dp(60)
+                ).apply { topMargin = dp(6); bottomMargin = dp(6) }
             }
             rowOutcomes.forEachIndexed { i, outcome ->
                 val button = android.widget.TextView(this).apply {
-                    text = outcome.label.uppercase()
+                    text = outcome.label
                     setTextColor(outcome.textColor())
-                    textSize = 18f
+                    textSize = 16f
                     setTypeface(typeface, android.graphics.Typeface.BOLD)
                     gravity = android.view.Gravity.CENTER
                     val bg = android.graphics.drawable.GradientDrawable()
                     bg.cornerRadius = dp(18).toFloat()
                     bg.setColor(outcome.color())
                     background = bg
-                    elevation = dp(16).toFloat()
-                    if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
-                        outlineAmbientShadowColor = outcome.color()
-                        outlineSpotShadowColor = outcome.color()
-                    }
                     layoutParams = android.widget.LinearLayout.LayoutParams(
                         0, android.widget.LinearLayout.LayoutParams.MATCH_PARENT, 1f
                     ).apply {
@@ -685,67 +750,111 @@ class MainActivity : AppCompatActivity(), CallEngineListener {
         }
     }
 
+    /** Fills in who the finished call was with, then shows the outcome sheet. */
+    private fun showOutcomeOverlay() {
+        val lead = engine.pendingLead()
+        binding.tvOutcomeSubtitle.text = if (lead == null) "" else {
+            val name = lead.name?.takeIf { it.isNotBlank() }
+            if (name != null) "$name  |  ${PhoneUtils.display(lead.phone)}" else PhoneUtils.display(lead.phone)
+        }
+        binding.overlayOutcome.visibility = android.view.View.VISIBLE
+    }
+
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 
     private fun showManageOutcomesDialog() {
-        val dialogView = layoutInflater.inflate(R.layout.dialog_manage_outcomes, null)
-        val etLabel = dialogView.findViewById<android.widget.EditText>(R.id.etNewOutcomeLabel)
-        val btnAdd = dialogView.findViewById<android.widget.TextView>(R.id.btnAddOutcome)
-        val existingContainer = dialogView.findViewById<android.widget.LinearLayout>(R.id.existingOutcomesContainer)
-        val btnClose = dialogView.findViewById<android.widget.TextView>(R.id.btnCloseManageOutcomes)
+        val view = layoutInflater.inflate(R.layout.dialog_manage_outcomes, null)
+        val etLabel = view.findViewById<android.widget.EditText>(R.id.etNewOutcomeLabel)
+        val btnAdd = view.findViewById<android.widget.TextView>(R.id.btnAddOutcome)
+        val addRow = view.findViewById<android.view.View>(R.id.llAddOutcome)
+        val btnShowAdd = view.findViewById<android.view.View>(R.id.btnShowAddOutcome)
+        val container = view.findViewById<android.widget.LinearLayout>(R.id.existingOutcomesContainer)
+        val btnClose = view.findViewById<android.view.View>(R.id.btnCloseManageOutcomes)
 
-        val dialog = android.app.AlertDialog.Builder(this)
-            .setView(dialogView)
-            .create()
+        val dialog = AppCompatDialog(this, R.style.AdFullScreenDialog)
+        dialog.setContentView(view)
+        dialog.window?.apply {
+            setLayout(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.MATCH_PARENT)
+            setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+        }
 
         fun refreshList() {
-            existingContainer.removeAllViews()
-            outcomeStore.customOutcomes().forEach { outcome ->
+            container.removeAllViews()
+            outcomeStore.allOutcomes().forEach { outcome ->
                 val row = android.widget.LinearLayout(this).apply {
                     orientation = android.widget.LinearLayout.HORIZONTAL
                     gravity = android.view.Gravity.CENTER_VERTICAL
-                    setPadding(0, dp(6), 0, dp(6))
+                    setBackgroundResource(R.drawable.ad_card_16)
+                    elevation = dp(2).toFloat()
+                    setPadding(dp(16), 0, dp(16), 0)
+                    layoutParams = android.widget.LinearLayout.LayoutParams(
+                        android.widget.LinearLayout.LayoutParams.MATCH_PARENT, dp(56)
+                    ).apply { bottomMargin = dp(10) }
                 }
-                val badge = android.widget.TextView(this).apply {
-                    text = outcome.label
-                    setTextColor(outcome.textColor())
+                val dot = android.view.View(this).apply {
                     val bg = android.graphics.drawable.GradientDrawable()
-                    bg.cornerRadius = dp(20).toFloat()
+                    bg.shape = android.graphics.drawable.GradientDrawable.OVAL
                     bg.setColor(outcome.color())
                     background = bg
-                    setPadding(dp(12), dp(6), dp(12), dp(6))
-                    layoutParams = android.widget.LinearLayout.LayoutParams(
-                        0, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, 1f
-                    )
+                    layoutParams = android.widget.LinearLayout.LayoutParams(dp(24), dp(24)).apply { marginEnd = dp(14) }
                 }
-                val remove = android.widget.TextView(this).apply {
-                    text = "Remove"
-                    setTextColor(android.graphics.Color.parseColor("#FF3B5C"))
-                    textSize = 12f
-                    setPadding(dp(10), dp(6), dp(10), dp(6))
-                    onTap {
-                        outcomeStore.deleteCustom(outcome.id)
-                        refreshList()
-                        renderOutcomeOverlay()
+                val label = android.widget.TextView(this).apply {
+                    text = outcome.label
+                    textSize = 14.5f
+                    setTextColor(android.graphics.Color.parseColor("#1F2A5C"))
+                    setTypeface(typeface, android.graphics.Typeface.BOLD)
+                    layoutParams = android.widget.LinearLayout.LayoutParams(0, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                }
+                row.addView(dot)
+                row.addView(label)
+                if (outcome.isCustom) {
+                    val remove = android.widget.ImageView(this).apply {
+                        setImageResource(R.drawable.ic_close)
+                        setColorFilter(android.graphics.Color.parseColor("#FF3B5C"))
+                        contentDescription = "Remove"
+                        setPadding(dp(8), dp(8), dp(8), dp(8))
+                        layoutParams = android.widget.LinearLayout.LayoutParams(dp(40), dp(40))
+                        onTap {
+                            outcomeStore.deleteCustom(outcome.id)
+                            refreshList()
+                            renderOutcomeOverlay()
+                        }
                     }
+                    row.addView(remove)
+                } else {
+                    row.addView(android.widget.TextView(this).apply {
+                        text = "Default"
+                        textSize = 10.5f
+                        setTypeface(typeface, android.graphics.Typeface.BOLD)
+                        gravity = android.view.Gravity.CENTER
+                        setPadding(dp(12), 0, dp(12), 0)
+                        minHeight = dp(24)
+                        softChip(android.graphics.Color.parseColor("#7B82A8"))
+                    })
                 }
-                row.addView(badge)
-                row.addView(remove)
-                existingContainer.addView(row)
+                container.addView(row)
             }
         }
         refreshList()
 
+        btnShowAdd.onTap {
+            addRow.visibility = android.view.View.VISIBLE
+            btnShowAdd.visibility = android.view.View.GONE
+            etLabel.requestFocus()
+            val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager
+            imm.showSoftInput(etLabel, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT)
+        }
         btnAdd.onTap {
-            val label = etLabel.text.toString()
-            val added = outcomeStore.addCustom(label)
+            val added = outcomeStore.addCustom(etLabel.text.toString())
             if (added != null) {
                 etLabel.setText("")
+                addRow.visibility = android.view.View.GONE
+                btnShowAdd.visibility = android.view.View.VISIBLE
                 refreshList()
                 renderOutcomeOverlay()
                 Toast.makeText(this, "'${added.label}' added", Toast.LENGTH_SHORT).show()
             } else {
-                Toast.makeText(this, "Enter a label", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "Please enter a name for the outcome.", Toast.LENGTH_SHORT).show()
             }
         }
         btnClose.onTap { dialog.dismiss() }
@@ -754,23 +863,123 @@ class MainActivity : AppCompatActivity(), CallEngineListener {
     }
 
     /**
-     * Drives all the visible state that depends on whether a list is loaded: the paste area
-     * vs. the list-summary+numbers view, the bottom Start/Stop dock, and the count text.
+     * Drives everything that depends on the current state:
+     *   no list  -> header + stats + add-numbers card, grey/active "Load numbers" button
+     *   list     -> header summary, list with Remove, "Start calling" button
+     *   calling  -> dark header with LIVE, call card with progress, Pause / Stop, UP NEXT / DONE
      */
     private fun refreshDashboard() {
         val leads = engine.leads
         val total = leads.size
         val completed = leads.count { it.status == CallSequencer.Status.COMPLETED }
         val skipped = leads.count { it.status == CallSequencer.Status.SKIPPED }
+        val pending = leads.count { it.status == CallSequencer.Status.PENDING }
+        val done = completed + skipped
 
         val hasList = engine.hasActiveList()
-        binding.llListSummary.visibility = if (hasList) android.view.View.VISIBLE else android.view.View.GONE
-        binding.llPasteArea.visibility = if (hasList) android.view.View.GONE else android.view.View.VISIBLE
-        binding.tvNumbersLabel.visibility = if (hasList) android.view.View.VISIBLE else android.view.View.GONE
-        binding.dockControls.visibility = if (hasList) android.view.View.VISIBLE else android.view.View.GONE
+        if (hasList) leadsSnapshot = leads.toList()
+        val running = sessionRunning && hasList
+        val visible = android.view.View.VISIBLE
+        val gone = android.view.View.GONE
 
-        if (hasList) {
-            binding.tvListSummaryCount.text = "$total numbers • ${completed + skipped} called"
+        // header
+        binding.headerBlock.setBackgroundResource(if (running) R.drawable.ad_header_dark_bg else R.drawable.ad_header_bg)
+        binding.headerBlock.minimumHeight = dp(if (running) 120 else 150)
+        window.statusBarColor = android.graphics.Color.parseColor(if (running) "#2A3680" else "#6D63F5")
+        binding.tvHeaderTitle.text = if (running) "Calling" else "AutoDialer"
+        binding.tvListSummaryCount.visibility = if (running) gone else visible
+        binding.tvListSummaryCount.text = if (hasList) "$total numbers  |  $done called" else "Ready to call?"
+        binding.planPill.visibility = if (running) gone else visible
+        binding.tvPlanPill.text = subscriptionManager.planPillLabel()
+        binding.btnSettings.visibility = if (running) gone else visible
+        binding.liveBadge.visibility = if (running) visible else gone
+
+        // stats (home)
+        binding.statsRow.visibility = if (running) gone else visible
+        if (!running) {
+            val today = callLogStore.loadDay(callLogStore.todayKey())
+            binding.tvStatCalls.text = today.size.toString()
+            binding.tvStatPositive.text = today.count { it.outcome == Outcome.POSITIVE.id }.toString()
+            binding.tvStatPending.text = pending.toString()
+        }
+
+        // calling card
+        binding.llCallingPanel.visibility = if (running) visible else gone
+        if (running) {
+            val percent = if (total == 0) 0 else (done * 100) / total
+            binding.pbCalls.progress = percent
+            binding.tvCallProgress.text = "$done of $total called"
+            binding.tvCallPercent.text = "$percent%"
+        }
+
+        // list + add area + bottom bar
+        binding.llListSummary.visibility = if (hasList && !running) visible else gone
+        binding.llPasteArea.visibility = if (hasList) gone else visible
+        binding.btnLoadListTop.visibility = if (hasList) gone else visible
+        binding.dockControls.visibility = if (hasList && !running) visible else gone
+        binding.bottomBar.visibility = if (running) gone else visible
+        binding.tvStartLabel.text = if (done > 0) "Resume calling" else "Start calling"
+        adapter.setGrouped(running)
+    }
+
+    private fun updateCallTimer() {
+        val seconds = if (callStartedAt > 0) (System.currentTimeMillis() - callStartedAt) / 1000 else 0
+        binding.tvCallTimer.text = String.format("%02d:%02d", seconds / 60, seconds % 60)
+    }
+
+    private fun startCallTimer() {
+        callStartedAt = System.currentTimeMillis()
+        timerHandler.removeCallbacks(timerRunnable)
+        timerHandler.post(timerRunnable)
+    }
+
+    /** Stops the ticking. With [freeze] the call's length is recorded for the "average call" figure. */
+    private fun stopCallTimer(freeze: Boolean) {
+        timerHandler.removeCallbacks(timerRunnable)
+        if (freeze && callStartedAt > 0) {
+            updateCallTimer()
+            callDurationsMs.add(System.currentTimeMillis() - callStartedAt)
+            callStartedAt = 0
+        } else if (!freeze) {
+            callStartedAt = 0
+        }
+    }
+
+    // ---------- list complete screen ----------
+
+    private fun showCompleteScreen() {
+        val leads = leadsSnapshot
+        binding.tvCompleteCalled.text = leads.count { it.status == CallSequencer.Status.COMPLETED }.toString()
+        binding.tvCompletePositive.text = leads.count { it.outcome == Outcome.POSITIVE.id }.toString()
+        binding.tvCompleteInfo.text = leads.count { it.outcome == Outcome.INFO.id }.toString()
+        binding.tvCompleteNo.text = leads.count { it.outcome == Outcome.NO.id }.toString()
+        if (callDurationsMs.isNotEmpty()) {
+            val avgSeconds = callDurationsMs.average().toLong() / 1000
+            binding.tvCompleteAvg.text = "Average call  |  " + if (avgSeconds >= 60) "${avgSeconds / 60}m ${avgSeconds % 60}s" else "${avgSeconds}s"
+            binding.tvCompleteAvg.visibility = android.view.View.VISIBLE
+            binding.dividerComplete.visibility = android.view.View.VISIBLE
+        } else {
+            binding.tvCompleteAvg.visibility = android.view.View.GONE
+            binding.dividerComplete.visibility = android.view.View.GONE
+        }
+        callDurationsMs.clear()
+        window.statusBarColor = android.graphics.Color.parseColor("#6D63F5")
+        binding.completeOverlay.visibility = android.view.View.VISIBLE
+        completeBackCallback.isEnabled = true
+    }
+
+    private fun hideCompleteScreen() {
+        binding.completeOverlay.visibility = android.view.View.GONE
+        completeBackCallback.isEnabled = false
+    }
+
+    private fun exportTodayFromCompleteScreen() {
+        val today = callLogStore.todayKey()
+        val entries = callLogStore.loadDay(today)
+        if (entries.isEmpty()) {
+            Toast.makeText(this, "There is nothing to export yet.", Toast.LENGTH_SHORT).show()
+        } else if (!CallLogCsv.share(this, today, entries)) {
+            Toast.makeText(this, "Could not export the file. Please try again.", Toast.LENGTH_LONG).show()
         }
     }
 
@@ -785,16 +994,21 @@ class MainActivity : AppCompatActivity(), CallEngineListener {
 
     override fun onDialing(index: Int, lead: Lead) {
         runOnUiThread {
-            val label = if (lead.name.isNullOrBlank()) lead.phone else "${lead.name} (${lead.phone})"
-            binding.tvListSummaryCount.text = "Calling: $label  (${index + 1}/${engine.leads.size})"
-            binding.btnFloatingStop.visibility = android.view.View.VISIBLE
+            sessionRunning = true
+            val name = lead.name?.takeIf { it.isNotBlank() }
+            binding.tvCallAvatar.text = (name ?: lead.phone).trim().firstOrNull()?.uppercaseChar()?.toString() ?: "#"
+            binding.tvCallName.text = name ?: PhoneUtils.display(lead.phone)
+            binding.tvCallPhone.text = PhoneUtils.display(lead.phone)
+            startCallTimer()
+            refreshDashboard()
         }
     }
 
     override fun onCallEndedAwaitingOutcome(index: Int) {
         runOnUiThread {
             hideKeyboard()
-            binding.overlayOutcome.visibility = android.view.View.VISIBLE
+            stopCallTimer(freeze = true)
+            showOutcomeOverlay()
         }
     }
 
@@ -808,33 +1022,42 @@ class MainActivity : AppCompatActivity(), CallEngineListener {
 
     override fun onBatchComplete(callsDone: Int) {
         runOnUiThread {
-            binding.btnFloatingStop.visibility = android.view.View.GONE
+            sessionRunning = false
+            stopCallTimer(freeze = false)
             Toast.makeText(this, "Batch limit of $callsDone calls reached. Tap Start to continue.", Toast.LENGTH_LONG).show()
             refreshDashboard()
         }
     }
 
     override fun onSessionPaused() {
-        runOnUiThread { refreshDashboard() }
+        runOnUiThread {
+            sessionRunning = false
+            stopCallTimer(freeze = false)
+            refreshDashboard()
+        }
     }
 
     override fun onSessionResumed() {
         runOnUiThread {
-            binding.btnFloatingStop.visibility = android.view.View.VISIBLE
+            sessionRunning = true
+            refreshDashboard()
         }
     }
 
     override fun onSessionStopped() {
         runOnUiThread {
+            sessionRunning = false
+            stopCallTimer(freeze = false)
             binding.overlayOutcome.visibility = android.view.View.GONE
-            binding.btnFloatingStop.visibility = android.view.View.GONE
             refreshDashboard()
         }
     }
 
     override fun onSessionComplete() {
         runOnUiThread {
-            Toast.makeText(this, "List complete. All calls are saved in Call Sheets.", Toast.LENGTH_LONG).show()
+            sessionRunning = false
+            stopCallTimer(freeze = true)
+            showCompleteScreen() // uses the snapshot - the engine has already cleared its own list
             clearListUi()
         }
     }
@@ -868,6 +1091,7 @@ class MainActivity : AppCompatActivity(), CallEngineListener {
     override fun onResume() {
         super.onResume()
         subscriptionManager.refreshStatusInBackground()
+        if (::engine.isInitialized) refreshDashboard()
         // Catches the case where OCR/file-import finished AFTER this Activity got recreated
         // (e.g. app was killed in the background while picking images) - the result was saved
         // straight to the draft store, so pull it in now instead of it looking "missing".
@@ -908,6 +1132,7 @@ class MainActivity : AppCompatActivity(), CallEngineListener {
     override fun onDestroy() {
         super.onDestroy()
         draftHandler.removeCallbacks(draftSaveRunnable)
+        timerHandler.removeCallbacks(timerRunnable)
         // Guarded: if this Activity is being torn down before `engine` was ever set up (e.g.
         // it redirected straight to SubscriptionActivity because there's no active plan yet -
         // right after login, before engine = CallEngine(...) runs), engine.teardown() would

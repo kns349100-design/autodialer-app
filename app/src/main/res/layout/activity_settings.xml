@@ -1,208 +1,119 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/pricing_bg"
-    android:fillViewport="true">
+    android:background="@color/ad_bg"
+    android:orientation="vertical">
 
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:padding="20dp">
-
-        <!-- Top bar -->
-        <LinearLayout
+        <FrameLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:gravity="center_vertical"
-            android:paddingBottom="8dp">
+            android:minHeight="140dp"
+            android:background="@drawable/ad_header_bg"
+            android:paddingStart="20dp"
+            android:paddingEnd="20dp">
 
-            <TextView
+            <FrameLayout
                 android:id="@+id/btnBack"
                 android:layout_width="40dp"
                 android:layout_height="40dp"
-                android:background="@drawable/bg_pricing_icon_chip"
-                android:gravity="center"
-                android:text="←"
-                android:textColor="@color/pricing_text_dark"
-                android:textSize="18sp"/>
+                android:layout_marginTop="14dp"
+                android:background="@drawable/ad_circle_glass"
+                android:contentDescription="Back">
+
+                <ImageView
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
+                    android:layout_gravity="center"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_back"/>
+            </FrameLayout>
 
             <TextView
-                android:layout_width="0dp"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:gravity="center"
+                android:layout_marginStart="52dp"
+                android:layout_marginTop="14dp"
+                android:ellipsize="end"
+                android:maxLines="1"
                 android:text="Settings"
-                android:textColor="@color/pricing_text_dark"
-                android:textSize="17sp"
+                android:textColor="#FFFFFF"
+                android:textSize="22sp"
                 android:textStyle="bold"/>
 
-            <View
-                android:layout_width="40dp"
-                android:layout_height="40dp"/>
-        </LinearLayout>
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="52dp"
+                android:layout_marginTop="46dp"
+                android:alpha="0.88"
+                android:text="Your leads, history and plan"
+                android:textColor="#FFFFFF"
+                android:textSize="12.5sp"/>
+        </FrameLayout>
 
-        <!-- Search (decorative, matches reference) -->
-        <EditText
-            android:id="@+id/etSearch"
+        <ScrollView
             android:layout_width="match_parent"
-            android:layout_height="52dp"
-            android:layout_marginTop="12dp"
-            android:background="@drawable/bg_pricing_search"
-            android:drawablePadding="10dp"
-            android:gravity="center_vertical"
-            android:hint="Type to search"
-            android:inputType="text"
-            android:paddingStart="18dp"
-            android:paddingEnd="18dp"
-            android:singleLine="true"
-            android:textColor="@color/pricing_text_dark"
-            android:textColorHint="@color/pricing_text_gray"
-            android:textSize="14sp"/>
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:overScrollMode="never">
 
-        <!-- General -->
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
-            android:text="General"
-            android:textColor="@color/pricing_text_dark"
-            android:textSize="20sp"
-            android:textStyle="bold"/>
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingStart="20dp"
+                android:paddingEnd="20dp"
+                android:paddingBottom="24dp">
 
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:layout_marginBottom="14dp"
-            android:text="Your leads, history and plan"
-            android:textColor="@color/pricing_text_gray"
-            android:textSize="13sp"/>
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="20dp"
+                android:layout_marginBottom="10dp"
+                android:letterSpacing="0.1"
+                android:text="GENERAL"
+                android:textColor="#7B82A8"
+                android:textSize="11.5sp"
+                android:textStyle="bold"/>
+            <include
+                android:id="@+id/rowSheets"
+                layout="@layout/row_settings_item"/>
+            <include
+                android:id="@+id/rowDashboard"
+                layout="@layout/row_settings_item"/>
+            <include
+                android:id="@+id/rowPlan"
+                layout="@layout/row_settings_item"/>
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="18dp"
+                android:layout_marginBottom="10dp"
+                android:letterSpacing="0.1"
+                android:text="CALLING"
+                android:textColor="#7B82A8"
+                android:textSize="11.5sp"
+                android:textStyle="bold"/>
+            <include
+                android:id="@+id/rowInfoMessage"
+                layout="@layout/row_settings_item"/>
+            <include
+                android:id="@+id/rowCustomOutcome"
+                layout="@layout/row_settings_item"/>
+            <include
+                android:id="@+id/rowBatchLimit"
+                layout="@layout/row_settings_item"/>
+            <include
+                android:id="@+id/rowBattery"
+                layout="@layout/row_settings_item"/>
 
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:background="@drawable/bg_pricing_section"
-            android:padding="8dp">
-
-            <include layout="@layout/row_settings_item"
-                android:id="@+id/rowSheets"/>
-
-            <View style="@style/SettingsDivider"/>
-
-            <include layout="@layout/row_settings_item"
-                android:id="@+id/rowDashboard"/>
-
-            <View style="@style/SettingsDivider"/>
-
-            <include layout="@layout/row_settings_item"
-                android:id="@+id/rowPlan"/>
-        </LinearLayout>
-
-        <!-- Calling -->
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="26dp"
-            android:text="Calling"
-            android:textColor="@color/pricing_text_dark"
-            android:textSize="20sp"
-            android:textStyle="bold"/>
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:layout_marginBottom="14dp"
-            android:text="Customize how calls flow"
-            android:textColor="@color/pricing_text_gray"
-            android:textSize="13sp"/>
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:background="@drawable/bg_pricing_section"
-            android:padding="8dp">
-
-            <include layout="@layout/row_settings_item"
-                android:id="@+id/rowInfoMessage"/>
-
-            <View style="@style/SettingsDivider"/>
-
-            <include layout="@layout/row_settings_item"
-                android:id="@+id/rowCustomOutcome"/>
-
-            <View style="@style/SettingsDivider"/>
-
-            <include layout="@layout/row_settings_item"
-                android:id="@+id/rowBatchLimit"/>
-        </LinearLayout>
-
-        <!-- Reliability -->
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="26dp"
-            android:text="Reliability"
-            android:textColor="@color/pricing_text_dark"
-            android:textSize="20sp"
-            android:textStyle="bold"/>
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:layout_marginBottom="14dp"
-            android:text="Keep the app running mid-list"
-            android:textColor="@color/pricing_text_gray"
-            android:textSize="13sp"/>
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:background="@drawable/bg_pricing_section"
-            android:padding="8dp">
-
-            <include layout="@layout/row_settings_item"
-                android:id="@+id/rowBattery"/>
-        </LinearLayout>
-
-        <!-- Account -->
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="26dp"
-            android:text="Account"
-            android:textColor="@color/pricing_text_dark"
-            android:textSize="20sp"
-            android:textStyle="bold"/>
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:layout_marginBottom="14dp"
-            android:text="Signed-in email and sign out"
-            android:textColor="@color/pricing_text_gray"
-            android:textSize="13sp"/>
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:background="@drawable/bg_pricing_section"
-            android:padding="8dp"
-            android:layout_marginBottom="24dp">
-
-            <include layout="@layout/row_settings_item"
-                android:id="@+id/rowAccount"/>
-        </LinearLayout>
-
-    </LinearLayout>
-</ScrollView>
+                <include
+                    android:id="@+id/rowAccount"
+                    layout="@layout/row_settings_item"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"/>
+            </LinearLayout>
+        </ScrollView>
+</LinearLayout>

@@ -2,53 +2,89 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:orientation="horizontal"
+    android:layout_marginBottom="12dp"
+    android:background="@drawable/ad_card"
+    android:elevation="3dp"
     android:gravity="center_vertical"
-    android:background="@drawable/bg_pricing_card"
-    android:clickable="true"
-    android:focusable="true"
-    android:padding="14dp"
-    android:layout_marginBottom="8dp">
+    android:minHeight="80dp"
+    android:orientation="horizontal"
+    android:padding="16dp">
 
-    <TextView
-        android:layout_width="40dp"
-        android:layout_height="40dp"
-        android:background="@drawable/bg_pricing_icon_chip"
-        android:gravity="center"
-        android:text="📋"
-        android:textSize="16sp"/>
+    <FrameLayout
+        android:layout_width="44dp"
+        android:layout_height="44dp"
+        android:background="@drawable/ad_icon_chip_blue">
+
+        <ImageView
+            android:layout_width="22dp"
+            android:layout_height="22dp"
+            android:layout_gravity="center"
+            android:importantForAccessibility="no"
+            android:src="@drawable/ic_calendar"
+            android:tint="#4B6FFF"/>
+    </FrameLayout>
 
     <LinearLayout
         android:layout_width="0dp"
         android:layout_height="wrap_content"
+        android:layout_marginStart="14dp"
         android:layout_weight="1"
-        android:layout_marginStart="12dp"
         android:orientation="vertical">
 
         <TextView
             android:id="@+id/tvSheetTitle"
-            android:layout_width="wrap_content"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Date"
-            android:textColor="@color/pricing_text_dark"
-            android:textSize="14sp"
+            android:textColor="#1F2A5C"
+            android:textSize="15sp"
             android:textStyle="bold"/>
 
         <TextView
             android:id="@+id/tvSheetSubtitle"
-            android:layout_width="wrap_content"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="2dp"
-            android:text="0 contacts"
-            android:textColor="@color/pricing_text_gray"
-            android:textSize="12sp"/>
+            android:textColor="#7B82A8"
+            android:textSize="11.5sp"/>
     </LinearLayout>
 
-    <TextView
+    <LinearLayout
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="›"
-        android:textColor="@color/pricing_text_gray"
-        android:textSize="20sp"/>
+        android:gravity="end"
+        android:orientation="vertical">
 
+        <TextView
+            android:id="@+id/tvSheetCalls"
+            android:layout_width="wrap_content"
+            android:layout_height="24dp"
+            android:background="@drawable/ad_chip_blue"
+            android:gravity="center"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp"
+            android:textColor="#4B6FFF"
+            android:textSize="11sp"
+            android:textStyle="bold"/>
+
+        <TextView
+            android:id="@+id/tvSheetPositive"
+            android:layout_width="wrap_content"
+            android:layout_height="24dp"
+            android:layout_marginTop="6dp"
+            android:background="@drawable/ad_chip_green"
+            android:gravity="center"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp"
+            android:textColor="#2ED47A"
+            android:textSize="10.5sp"
+            android:textStyle="bold"/>
+    </LinearLayout>
+
+    <ImageView
+        android:layout_width="20dp"
+        android:layout_height="20dp"
+        android:layout_marginStart="8dp"
+        android:importantForAccessibility="no"
+        android:src="@drawable/ic_chevron"
+        android:tint="#7B82A8"/>
 </LinearLayout>

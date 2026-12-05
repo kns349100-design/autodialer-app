@@ -205,11 +205,31 @@ class SubscriptionManager(private val context: Context) {
 
     /** One-line summary combining plan name + remaining time, used on the Settings screen's
      * "Plan / Subscription" row so it's visible without even opening that screen. */
+    /** Short plan name for pills and rows: "Monthly", "Starter", ... */
+    fun planShortName(planType: String): String = when (planType) {
+        "HOURLY12" -> "Starter"
+        "DAILY1" -> "1 Day"
+        "MONTHLY" -> "Monthly"
+        "YEARLY" -> "Yearly"
+        "FREE" -> "Complimentary"
+        else -> "Plan"
+    }
+
     fun planSummaryForSettings(): String = when {
-        isSubscribed() -> "${planDisplayInfo(cachedPlanType()).first} — ${remainingTimeLabel()}"
-        isTrialActive() -> "Free trial — ${remainingTimeLabel()}"
+        isSubscribed() -> "${planShortName(cachedPlanType())}  |  ${remainingTimeLabel()}"
+        isTrialActive() -> "Free trial  |  ${remainingTimeLabel()}"
         else -> "No active plan - tap to choose one"
     }
+
+    /** Text of the pill under the app title on the Home screen. */
+    fun planPillLabel(): String = when {
+        isSubscribed() -> "${planShortName(cachedPlanType())}  |  ${remainingTimeLabel()}"
+        isTrialActive() -> "Free trial  |  ${remainingTimeLabel()}"
+        else -> "No active plan"
+    }
+
+    /** True while a paid plan (not just the free trial) is active. */
+    fun hasPaidPlan(): Boolean = isSubscribed()
 
     /** Call this on app start / resume when internet may be available. Silently no-ops if offline, URL not configured, or checked very recently (throttled to reduce background network load / perceived slowness).
      * Besides refreshing the plan it (1) restores a free trial that this email already has but this install doesn't know about (reinstall / new login) and (2) if the server reports a payment that was made but never confirmed, claims it - so a payment can never end without access. */

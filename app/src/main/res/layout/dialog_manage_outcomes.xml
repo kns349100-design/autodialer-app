@@ -1,75 +1,153 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    android:orientation="vertical"
-    android:background="@color/bg_dark"
-    android:padding="20dp">
+    android:layout_height="match_parent"
+    android:background="@color/ad_bg"
+    android:orientation="vertical">
 
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="Custom Call Options"
-        android:textStyle="bold"
-        android:textColor="@color/text_primary_dark"
-        android:textSize="16sp"/>
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="140dp"
+            android:background="@drawable/ad_header_bg"
+            android:paddingStart="20dp"
+            android:paddingEnd="20dp">
 
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
-        android:text="Type a new label - the app picks a color automatically"
-        android:textColor="@color/text_muted_dark"
-        android:textSize="11sp"/>
+            <FrameLayout
+                android:id="@+id/btnCloseManageOutcomes"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:layout_marginTop="14dp"
+                android:background="@drawable/ad_circle_glass"
+                android:contentDescription="Back">
 
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:layout_marginTop="12dp"
-        android:gravity="center_vertical">
+                <ImageView
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
+                    android:layout_gravity="center"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_back"/>
+            </FrameLayout>
 
-        <EditText
-            android:id="@+id/etNewOutcomeLabel"
-            android:layout_width="0dp"
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="52dp"
+                android:layout_marginTop="14dp"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="Call outcomes"
+                android:textColor="#FFFFFF"
+                android:textSize="22sp"
+                android:textStyle="bold"/>
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="52dp"
+                android:layout_marginTop="46dp"
+                android:alpha="0.88"
+                android:text="Customize how calls flow"
+                android:textColor="#FFFFFF"
+                android:textSize="12.5sp"/>
+        </FrameLayout>
+
+        <ScrollView
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
             android:layout_weight="1"
-            android:layout_height="wrap_content"
-            android:hint="e.g. Callback, Wrong Number"
-            android:textColor="@color/text_primary_dark"
-            android:textColorHint="@color/text_muted_dark"
-            android:background="@drawable/bg_card"
-            android:padding="10dp"/>
+            android:overScrollMode="never">
 
-        <TextView
-            android:id="@+id/btnAddOutcome"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
-            android:background="@drawable/bg_pill_resume"
-            android:paddingStart="16dp"
-            android:paddingEnd="16dp"
-            android:paddingTop="10dp"
-            android:paddingBottom="10dp"
-            android:textColor="@color/resume_text"
-            android:text="Add"/>
-    </LinearLayout>
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingStart="20dp"
+                android:paddingTop="20dp"
+                android:paddingEnd="20dp"
+                android:paddingBottom="28dp">
 
-    <LinearLayout
-        android:id="@+id/existingOutcomesContainer"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:layout_marginTop="16dp"/>
+                <LinearLayout
+                    android:id="@+id/existingOutcomesContainer"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"/>
 
-    <TextView
-        android:id="@+id/btnCloseManageOutcomes"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="16dp"
-        android:background="@drawable/bg_card"
-        android:gravity="center"
-        android:padding="12dp"
-        android:textColor="@color/text_secondary_dark"
-        android:text="Close"/>
+                <LinearLayout
+                    android:id="@+id/llAddOutcome"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:background="@drawable/ad_card"
+                    android:elevation="2dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:padding="10dp"
+                    android:visibility="gone">
 
+                    <EditText
+                        android:id="@+id/etNewOutcomeLabel"
+                        android:layout_width="0dp"
+                        android:layout_height="44dp"
+                        android:layout_weight="1"
+                        android:background="@null"
+                        android:hint="Outcome name"
+                        android:imeOptions="actionDone"
+                        android:inputType="textCapSentences"
+                        android:maxLength="24"
+                        android:maxLines="1"
+                        android:paddingStart="10dp"
+                        android:textColor="#1F2A5C"
+                        android:textColorHint="#A9AECB"
+                        android:textSize="14sp"/>
+
+                    <TextView
+                        android:id="@+id/btnAddOutcome"
+                        android:layout_width="68dp"
+                        android:layout_height="40dp"
+                        android:background="@drawable/ad_btn_primary"
+                        android:gravity="center"
+                        android:text="Add"
+                        android:textColor="#FFFFFF"
+                        android:textSize="13sp"
+                        android:textStyle="bold"/>
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/btnShowAddOutcome"
+                    android:layout_width="match_parent"
+                    android:layout_height="56dp"
+                    android:layout_marginTop="10dp"
+                    android:background="@drawable/ad_btn_outline_clear"
+                    android:gravity="center"
+                    android:orientation="horizontal">
+
+                    <ImageView
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:importantForAccessibility="no"
+                        android:rotation="45"
+                        android:src="@drawable/ic_close"
+                        android:tint="#4B6FFF"/>
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="10dp"
+                        android:text="Add custom outcome"
+                        android:textColor="#4B6FFF"
+                        android:textSize="14sp"
+                        android:textStyle="bold"/>
+                </LinearLayout>
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:gravity="center"
+                    android:text="Colours are shown on every list and report"
+                    android:textColor="#7B82A8"
+                    android:textSize="11.5sp"/>
+            </LinearLayout>
+        </ScrollView>
 </LinearLayout>

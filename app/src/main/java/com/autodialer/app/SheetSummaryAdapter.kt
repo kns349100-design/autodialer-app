@@ -6,9 +6,15 @@ import android.view.ViewGroup
 import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
 
-data class SheetSummary(val dayKey: String, val displayName: String, val count: Int)
+data class SheetSummary(
+    val dayKey: String,
+    val title: String,
+    val dateLabel: String,
+    val calls: Int,
+    val positive: Int
+)
 
-/** One row per date sheet in the "All Sheets" list (see activity_call_log.xml). */
+/** One card per day in the Call Sheets list. */
 class SheetSummaryAdapter(
     private var items: List<SheetSummary>,
     private val onClick: (SheetSummary) -> Unit
@@ -17,6 +23,8 @@ class SheetSummaryAdapter(
     class ViewHolder(view: View) : RecyclerView.ViewHolder(view) {
         val title: TextView = view.findViewById(R.id.tvSheetTitle)
         val subtitle: TextView = view.findViewById(R.id.tvSheetSubtitle)
+        val calls: TextView = view.findViewById(R.id.tvSheetCalls)
+        val positive: TextView = view.findViewById(R.id.tvSheetPositive)
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
@@ -26,8 +34,10 @@ class SheetSummaryAdapter(
 
     override fun onBindViewHolder(holder: ViewHolder, position: Int) {
         val item = items[position]
-        holder.title.text = item.displayName
-        holder.subtitle.text = "${item.count} contacts"
+        holder.title.text = item.title
+        holder.subtitle.text = item.dateLabel
+        holder.calls.text = "${item.calls} calls"
+        holder.positive.text = "${item.positive} positive"
         holder.itemView.onTap { onClick(item) }
     }
 

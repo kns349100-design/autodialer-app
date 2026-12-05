@@ -1,28 +1,29 @@
 package com.autodialer.app
 
-import android.graphics.drawable.GradientDrawable
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
 
+/** One row per call in a day's sheet. Long-press a row to delete that record. */
 class CallLogAdapter(
     private val entries: MutableList<CallLogEntry>,
     private val outcomeStore: OutcomeStore,
     private val onDelete: (Int) -> Unit,
     private val onToggleCollected: (Int) -> Unit,
-    private val onCall: (Int) -> Unit
+    private val onCall: (Int) -> Unit,
+    private val onWhatsApp: (Int) -> Unit
 ) : RecyclerView.Adapter<CallLogAdapter.ViewHolder>() {
 
     class ViewHolder(view: View) : RecyclerView.ViewHolder(view) {
-        val time: TextView = view.findViewById(R.id.tvLogTime)
+        val avatar: TextView = view.findViewById(R.id.tvLogAvatar)
         val name: TextView = view.findViewById(R.id.tvLogName)
-        val status: TextView = view.findViewById(R.id.tvLogStatus)
+        val subtitle: TextView = view.findViewById(R.id.tvLogStatus)
         val outcome: TextView = view.findViewById(R.id.tvLogOutcome)
         val collected: TextView = view.findViewById(R.id.tvCollected)
-        val call: TextView = view.findViewById(R.id.tvCallRow)
-        val delete: TextView = view.findViewById(R.id.tvDeleteRow)
+        val call: View = view.findViewById(R.id.btnLogCall)
+        val whatsApp: View = view.findViewById(R.id.btnLogWhatsApp)
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
@@ -32,49 +33,42 @@ class CallLogAdapter(
 
     override fun onBindViewHolder(holder: ViewHolder, position: Int) {
         val entry = entries[position]
-        holder.time.text = entry.time
-        holder.name.text = if (entry.name.isNullOrBlank()) entry.phone else "${entry.name} — ${entry.phone}"
-        holder.status.text = entry.status
+        val title = entry.name?.takeIf { it.isNotBlank() } ?: entry.phone
+        holder.avatar.text = title.trim().firstOrNull()?.uppercaseChar()?.toString() ?: "#"
+        holder.name.text = title
+        holder.subtitle.text = "${entry.phone}  |  ${entry.time}"
 
         val tag = outcomeStore.findById(entry.outcome)
+        holder.outcome.visibility = View.VISIBLE
         if (tag != null) {
-            holder.outcome.visibility = View.VISIBLE
             holder.outcome.text = tag.label
-            holder.outcome.setTextColor(tag.textColor())
-            val pill = GradientDrawable()
-            pill.cornerRadius = 40f
-            pill.setColor(tag.color())
-            holder.outcome.background = pill
+            holder.outcome.softChip(tag.color())
         } else {
-            holder.outcome.visibility = View.GONE
+            holder.outcome.text = entry.status
+            holder.outcome.softChip(0xFF7B82A8.toInt())
         }
 
-        // Manual "Collected" mark - only relevant for Resume-tagged entries, since that's
-        // the outcome you'd be following up on via WhatsApp. Toggled by hand, not automatic.
+        // Manual "Collected" mark - only for Resume-tagged entries (the ones followed up on WhatsApp).
         if (tag?.id == Outcome.RESUME.id) {
             holder.collected.visibility = View.VISIBLE
             if (entry.collected) {
-                holder.collected.text = "✓ Collected"
-                val bg = GradientDrawable()
-                bg.cornerRadius = 40f
-                bg.setColor(android.graphics.Color.parseColor("#2ED47A"))
-                holder.collected.background = bg
-                holder.collected.setTextColor(android.graphics.Color.parseColor("#06341A"))
+                holder.collected.text = "Collected"
+                holder.collected.softChip(0xFF2ED47A.toInt())
             } else {
-                holder.collected.text = "Mark Collected"
-                val bg = GradientDrawable()
-                bg.cornerRadius = 40f
-                bg.setColor(android.graphics.Color.parseColor("#2C2C2A"))
-                holder.collected.background = bg
-                holder.collected.setTextColor(android.graphics.Color.parseColor("#B4B2A9"))
+                holder.collected.text = "Collect"
+                holder.collected.softChip(0xFF7B82A8.toInt())
             }
-            holder.collected.onTap { onToggleCollected(position) }
+            holder.collected.onTap { onToggleCollected(holder.bindingAdapterPosition) }
         } else {
             holder.collected.visibility = View.GONE
         }
 
-        holder.call.onTap { onCall(position) }
-        holder.delete.onTap { onDelete(position) }
+        holder.call.onTap { onCall(holder.bindingAdapterPosition) }
+        holder.whatsApp.onTap { onWhatsApp(holder.bindingAdapterPosition) }
+        holder.itemView.setOnLongClickListener {
+            onDelete(holder.bindingAdapterPosition)
+            true
+        }
     }
 
     override fun getItemCount(): Int = entries.size

@@ -1,398 +1,525 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/pricing_bg">
+    android:background="@color/ad_bg"
+    android:orientation="vertical">
 
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:padding="20dp">
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Pricing plan"
-            android:textStyle="bold"
-            android:textColor="@color/pricing_text_dark"
-            android:textSize="24sp"/>
-
-        <TextView
-            android:id="@+id/tvPlanStatus"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:textColor="@color/pricing_blue"
-            android:textStyle="bold"
-            android:textSize="13sp"
-            android:text="No active plan"/>
-
-        <TextView
-            android:id="@+id/tvTrialInfo"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
-            android:textColor="@color/pricing_text_gray"
-            android:textSize="12sp"
-            android:text=""/>
-
-        <!-- Free trial - shown as a small outlined pill above the paid plans, only
-             visible when a trial is actually available (controlled from Kotlin). -->
-        <TextView
-            android:id="@+id/btnFreeTrial"
+        <FrameLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:background="@drawable/bg_pricing_btn_outline"
-            android:gravity="center"
-            android:padding="14dp"
-            android:textColor="@color/pricing_blue"
-            android:textStyle="bold"
-            android:textSize="13sp"
-            android:text="START FREE — 24 HOURS"
-            android:visibility="gone"/>
+            android:minHeight="150dp"
+            android:background="@drawable/ad_header_bg"
+            android:paddingStart="20dp"
+            android:paddingEnd="20dp">
 
-        <!-- ===== Plan 1: Hourly (Starter) ===== -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:background="@drawable/bg_pricing_card"
-            android:padding="22dp"
-            android:layout_marginTop="18dp">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="center_horizontal"
-                android:text="STARTER"
-                android:textColor="@color/pricing_text_dark"
-                android:textStyle="bold"
-                android:textSize="12sp"
-                android:letterSpacing="0.08"/>
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:gravity="center"
-                android:text="For a quick trial run before you commit."
-                android:textColor="@color/pricing_text_gray"
-                android:textSize="12sp"/>
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="center_horizontal"
+            <FrameLayout
+                android:id="@+id/btnBack"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
                 android:layout_marginTop="14dp"
-                android:text="₹9"
-                android:textColor="@color/pricing_blue"
-                android:textStyle="bold"
-                android:textSize="34sp"/>
+                android:background="@drawable/ad_circle_glass"
+                android:contentDescription="Back">
 
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="center_horizontal"
-                android:layout_marginTop="2dp"
-                android:text="for 12 hours"
-                android:textColor="@color/pricing_text_gray"
-                android:textSize="12sp"/>
-
-            <!-- Feature bullets -->
-            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:orientation="horizontal" android:layout_marginTop="18dp" android:gravity="center_vertical">
-                <TextView android:layout_width="20dp" android:layout_height="20dp" android:gravity="center"
-                    android:background="@drawable/bg_pricing_check_blue" android:text="✓" android:textColor="#FFFFFF" android:textSize="11sp"/>
-                <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
-                    android:layout_marginStart="10dp" android:text="Unlimited number uploads" android:textColor="@color/pricing_text_dark" android:textSize="13sp"/>
-            </LinearLayout>
-            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:orientation="horizontal" android:layout_marginTop="10dp" android:gravity="center_vertical">
-                <TextView android:layout_width="20dp" android:layout_height="20dp" android:gravity="center"
-                    android:background="@drawable/bg_pricing_check_blue" android:text="✓" android:textColor="#FFFFFF" android:textSize="11sp"/>
-                <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
-                    android:layout_marginStart="10dp" android:text="WhatsApp follow-up" android:textColor="@color/pricing_text_dark" android:textSize="13sp"/>
-            </LinearLayout>
-
-            <TextView
-                android:id="@+id/btnPay12Hour"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="20dp"
-                android:background="@drawable/bg_pricing_btn_outline"
-                android:gravity="center"
-                android:padding="14dp"
-                android:textColor="@color/pricing_blue"
-                android:textStyle="bold"
-                android:textSize="13sp"
-                android:text="GET STARTED"/>
-        </LinearLayout>
-
-        <!-- ===== Plan 2: Monthly (Most Popular / featured, gradient) ===== -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:background="@drawable/bg_pricing_card_featured"
-            android:padding="24dp"
-            android:layout_marginTop="18dp"
-            android:elevation="8dp">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="center_horizontal"
-                android:background="@drawable/bg_pricing_badge"
-                android:paddingStart="12dp"
-                android:paddingEnd="12dp"
-                android:paddingTop="4dp"
-                android:paddingBottom="4dp"
-                android:text="MOST POPULAR"
-                android:textColor="#FFFFFF"
-                android:textStyle="bold"
-                android:textSize="10sp"
-                android:letterSpacing="0.08"/>
+                <ImageView
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
+                    android:layout_gravity="center"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_back"/>
+            </FrameLayout>
 
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                android:gravity="center"
-                android:text="For steady daily calling and follow-ups."
-                android:textColor="#E4E9FF"
-                android:textSize="12sp"/>
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="center_horizontal"
+                android:layout_marginStart="52dp"
                 android:layout_marginTop="14dp"
-                android:text="₹299"
-                android:textColor="#FFFFFF"
-                android:textStyle="bold"
-                android:textSize="38sp"/>
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="center_horizontal"
-                android:layout_marginTop="2dp"
-                android:text="for 1 month"
-                android:textColor="#D8E0FF"
-                android:textSize="12sp"/>
-
-            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:orientation="horizontal" android:layout_marginTop="18dp" android:gravity="center_vertical">
-                <TextView android:layout_width="20dp" android:layout_height="20dp" android:gravity="center"
-                    android:background="@drawable/bg_pricing_check_white" android:text="✓" android:textColor="#FFFFFF" android:textSize="11sp"/>
-                <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
-                    android:layout_marginStart="10dp" android:text="Everything in Starter" android:textColor="#FFFFFF" android:textSize="13sp"/>
-            </LinearLayout>
-            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:orientation="horizontal" android:layout_marginTop="10dp" android:gravity="center_vertical">
-                <TextView android:layout_width="20dp" android:layout_height="20dp" android:gravity="center"
-                    android:background="@drawable/bg_pricing_check_white" android:text="✓" android:textColor="#FFFFFF" android:textSize="11sp"/>
-                <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
-                    android:layout_marginStart="10dp" android:text="Unlimited calls for 30 days" android:textColor="#FFFFFF" android:textSize="13sp"/>
-            </LinearLayout>
-            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:orientation="horizontal" android:layout_marginTop="10dp" android:gravity="center_vertical">
-                <TextView android:layout_width="20dp" android:layout_height="20dp" android:gravity="center"
-                    android:background="@drawable/bg_pricing_check_white" android:text="✓" android:textColor="#FFFFFF" android:textSize="11sp"/>
-                <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
-                    android:layout_marginStart="10dp" android:text="Priority support" android:textColor="#FFFFFF" android:textSize="13sp"/>
-            </LinearLayout>
-
-            <TextView
-                android:id="@+id/btnPayMonthly"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="20dp"
-                android:background="@drawable/bg_pricing_btn_solid_white"
-                android:gravity="center"
-                android:padding="14dp"
-                android:textColor="@color/pricing_blue"
-                android:textStyle="bold"
-                android:textSize="13sp"
-                android:text="GET STARTED"/>
-        </LinearLayout>
-
-        <!-- ===== Plan 3: Yearly (Company) ===== -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:background="@drawable/bg_pricing_card"
-            android:padding="22dp"
-            android:layout_marginTop="18dp">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="center_horizontal"
-                android:text="YEARLY"
-                android:textColor="@color/pricing_text_dark"
-                android:textStyle="bold"
-                android:textSize="12sp"
-                android:letterSpacing="0.08"/>
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:gravity="center"
-                android:text="Best value for agencies and teams."
-                android:textColor="@color/pricing_text_gray"
-                android:textSize="12sp"/>
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="center_horizontal"
-                android:layout_marginTop="14dp"
-                android:text="₹999"
-                android:textColor="@color/pricing_blue"
-                android:textStyle="bold"
-                android:textSize="34sp"/>
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="center_horizontal"
-                android:layout_marginTop="2dp"
-                android:text="for 1 year"
-                android:textColor="@color/pricing_text_gray"
-                android:textSize="12sp"/>
-
-            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:orientation="horizontal" android:layout_marginTop="18dp" android:gravity="center_vertical">
-                <TextView android:layout_width="20dp" android:layout_height="20dp" android:gravity="center"
-                    android:background="@drawable/bg_pricing_check_blue" android:text="✓" android:textColor="#FFFFFF" android:textSize="11sp"/>
-                <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
-                    android:layout_marginStart="10dp" android:text="Everything in Monthly" android:textColor="@color/pricing_text_dark" android:textSize="13sp"/>
-            </LinearLayout>
-            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:orientation="horizontal" android:layout_marginTop="10dp" android:gravity="center_vertical">
-                <TextView android:layout_width="20dp" android:layout_height="20dp" android:gravity="center"
-                    android:background="@drawable/bg_pricing_check_blue" android:text="✓" android:textColor="#FFFFFF" android:textSize="11sp"/>
-                <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
-                    android:layout_marginStart="10dp" android:text="Unlimited calls for 365 days" android:textColor="@color/pricing_text_dark" android:textSize="13sp"/>
-            </LinearLayout>
-            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:orientation="horizontal" android:layout_marginTop="10dp" android:gravity="center_vertical">
-                <TextView android:layout_width="20dp" android:layout_height="20dp" android:gravity="center"
-                    android:background="@drawable/bg_pricing_check_blue" android:text="✓" android:textColor="#FFFFFF" android:textSize="11sp"/>
-                <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
-                    android:layout_marginStart="10dp" android:text="Best price per month" android:textColor="@color/pricing_text_dark" android:textSize="13sp"/>
-            </LinearLayout>
-
-            <TextView
-                android:id="@+id/btnPayYearly"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="20dp"
-                android:background="@drawable/bg_pricing_btn_outline"
-                android:gravity="center"
-                android:padding="14dp"
-                android:textColor="@color/pricing_blue"
-                android:textStyle="bold"
-                android:textSize="13sp"
-                android:text="GET STARTED"/>
-        </LinearLayout>
-
-        <!-- Payment status / check -->
-        <TextView
-            android:id="@+id/tvPaymentResult"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="14dp"
-            android:textColor="@color/pricing_text_gray"
-            android:textSize="12sp"
-            android:text=""/>
-
-        <TextView
-            android:id="@+id/btnCheckPayment"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:background="@drawable/bg_pricing_btn_outline"
-            android:gravity="center"
-            android:padding="14dp"
-            android:textColor="@color/pricing_blue"
-            android:textStyle="bold"
-            android:textSize="13sp"
-            android:text="Paid but plan not active? Contact support on WhatsApp"
-            android:visibility="gone"/>
-
-        <!-- Promo / redeem code -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:gravity="center_vertical"
-            android:layout_marginTop="20dp">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Promo code:"
-                android:textColor="@color/pricing_text_gray"
-                android:textSize="12sp"/>
-
-            <EditText
-                android:id="@+id/etCode"
-                android:layout_width="0dp"
-                android:layout_weight="1"
-                android:layout_height="wrap_content"
-                android:hint="Enter code"
-                android:inputType="textCapCharacters|textNoSuggestions"
-                android:imeOptions="actionDone"
+                android:ellipsize="end"
                 android:maxLines="1"
-                android:maxLength="40"
-                android:textColor="@color/pricing_text_dark"
-                android:textColorHint="@color/pricing_text_gray"
-                android:background="@drawable/bg_pricing_card"
-                android:padding="10dp"
-                android:textSize="12sp"
-                android:layout_marginStart="8dp"/>
+                android:text="Choose your plan"
+                android:textColor="#FFFFFF"
+                android:textSize="22sp"
+                android:textStyle="bold"/>
 
             <TextView
-                android:id="@+id/btnRedeem"
-                android:layout_width="wrap_content"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
-                android:background="@drawable/bg_login_button"
-                android:gravity="center"
-                android:paddingStart="16dp"
-                android:paddingEnd="16dp"
-                android:paddingTop="10dp"
-                android:paddingBottom="10dp"
+                android:layout_marginStart="52dp"
+                android:layout_marginTop="46dp"
+                android:alpha="0.88"
+                android:text="Unlimited calls  |  No auto-renewal"
                 android:textColor="#FFFFFF"
-                android:textStyle="bold"
-                android:textSize="12sp"
-                android:minHeight="44dp"
-                android:text="Apply"/>
-        </LinearLayout>
+                android:textSize="12.5sp"/>
+        </FrameLayout>
 
-        <TextView
-            android:id="@+id/tvRedeemResult"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:textColor="@color/pricing_text_gray"
-            android:textSize="12sp"
-            android:text=""/>
+        <ScrollView
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:overScrollMode="never">
 
-        <TextView
-            android:id="@+id/tvDeviceId"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="18dp"
-            android:textColor="@color/pricing_text_gray"
-            android:textSize="10sp"
-            android:text="Device ID: -"/>
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingStart="20dp"
+                android:paddingTop="14dp"
+                android:paddingEnd="20dp"
+                android:paddingBottom="28dp">
 
-    </LinearLayout>
-</ScrollView>
+                <TextView
+                    android:id="@+id/tvPlanStatus"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:textColor="#1F2A5C"
+                    android:textSize="13sp"
+                    android:textStyle="bold"/>
+
+                <TextView
+                    android:id="@+id/tvTrialInfo"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:gravity="center"
+                    android:textColor="#7B82A8"
+                    android:textSize="12sp"/>
+
+                <!-- free trial -->
+                <LinearLayout
+                    android:id="@+id/btnFreeTrial"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:background="@drawable/ad_card_lg"
+                    android:elevation="3dp"
+                    android:gravity="center_vertical"
+                    android:minHeight="82dp"
+                    android:orientation="horizontal"
+                    android:padding="16dp">
+
+                    <FrameLayout
+                        android:layout_width="46dp"
+                        android:layout_height="46dp"
+                        android:background="@drawable/ad_icon_chip_blue">
+
+                        <ImageView
+                            android:layout_width="24dp"
+                            android:layout_height="24dp"
+                            android:layout_gravity="center"
+                            android:importantForAccessibility="no"
+                            android:src="@drawable/ic_bolt"
+                            android:tint="#4B6FFF"/>
+                    </FrameLayout>
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="14dp"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Start free"
+                            android:textColor="#1F2A5C"
+                            android:textSize="15sp"
+                            android:textStyle="bold"/>
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:text="24 hours free, no payment"
+                            android:textColor="#7B82A8"
+                            android:textSize="11.5sp"/>
+                    </LinearLayout>
+
+                    <TextView
+                        android:layout_width="64dp"
+                        android:layout_height="32dp"
+                        android:background="@drawable/ad_btn_primary"
+                        android:gravity="center"
+                        android:text="GET"
+                        android:textColor="#FFFFFF"
+                        android:textSize="12sp"
+                        android:textStyle="bold"/>
+                </LinearLayout>
+
+                <!-- starter -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:background="@drawable/ad_card_lg"
+                    android:elevation="3dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:padding="20dp">
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:letterSpacing="0.1"
+                            android:text="STARTER"
+                            android:textColor="#7B82A8"
+                            android:textSize="11sp"
+                            android:textStyle="bold"/>
+
+                        <LinearLayout
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:gravity="bottom"
+                            android:orientation="horizontal">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="₹9"
+                                android:textColor="#1F2A5C"
+                                android:textSize="28sp"
+                                android:textStyle="bold"/>
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="8dp"
+                                android:layout_marginBottom="5dp"
+                                android:text="for 12 hours"
+                                android:textColor="#7B82A8"
+                                android:textSize="12sp"/>
+                        </LinearLayout>
+                    </LinearLayout>
+
+                <TextView
+                    android:id="@+id/btnPay12Hour"
+                    android:layout_width="72dp"
+                    android:layout_height="36dp"
+                    android:background="@drawable/ad_btn_outline"
+                    android:gravity="center"
+                    android:text="Buy"
+                    android:textColor="#4B6FFF"
+                    android:textSize="13sp"
+                    android:textStyle="bold"/>
+                </LinearLayout>
+
+                <!-- monthly (featured) -->
+                <FrameLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:background="@drawable/ad_featured_card"
+                        android:elevation="6dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:padding="20dp">
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:alpha="0.85"
+                                android:letterSpacing="0.1"
+                                android:text="MONTHLY"
+                                android:textColor="#FFFFFF"
+                                android:textSize="11sp"
+                                android:textStyle="bold"/>
+
+                            <LinearLayout
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="4dp"
+                                android:gravity="bottom"
+                                android:orientation="horizontal">
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="₹299"
+                                    android:textColor="#FFFFFF"
+                                    android:textSize="32sp"
+                                    android:textStyle="bold"/>
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginStart="8dp"
+                                    android:layout_marginBottom="6dp"
+                                    android:alpha="0.9"
+                                    android:text="for 1 month"
+                                    android:textColor="#FFFFFF"
+                                    android:textSize="12sp"/>
+                            </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <View
+                        android:layout_width="6dp"
+                        android:layout_height="6dp"
+                        android:background="@drawable/ad_circle_white_soft"/>
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="10dp"
+                        android:alpha="0.95"
+                        android:text="Unlimited calls for 30 days"
+                        android:textColor="#FFFFFF"
+                        android:textSize="12sp"/>
+                </LinearLayout>
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <View
+                        android:layout_width="6dp"
+                        android:layout_height="6dp"
+                        android:background="@drawable/ad_circle_white_soft"/>
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="10dp"
+                        android:alpha="0.95"
+                        android:text="WhatsApp follow-up"
+                        android:textColor="#FFFFFF"
+                        android:textSize="12sp"/>
+                </LinearLayout>
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <View
+                        android:layout_width="6dp"
+                        android:layout_height="6dp"
+                        android:background="@drawable/ad_circle_white_soft"/>
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="10dp"
+                        android:alpha="0.95"
+                        android:text="Unlimited number uploads"
+                        android:textColor="#FFFFFF"
+                        android:textSize="12sp"/>
+                </LinearLayout>
+                        </LinearLayout>
+
+                <TextView
+                    android:id="@+id/btnPayMonthly"
+                    android:layout_width="72dp"
+                    android:layout_height="36dp"
+                    android:background="@drawable/ad_btn_white"
+                    android:gravity="center"
+                    android:text="Buy"
+                    android:textColor="#4B6FFF"
+                    android:textSize="13sp"
+                    android:textStyle="bold"/>
+                    </LinearLayout>
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="26dp"
+                        android:layout_gravity="top|end"
+                        android:layout_marginEnd="16dp"
+                        android:background="@drawable/ad_chip_amber_solid"
+                        android:elevation="8dp"
+                        android:gravity="center"
+                        android:paddingStart="14dp"
+                        android:paddingEnd="14dp"
+                        android:text="MOST POPULAR"
+                        android:textColor="#412402"
+                        android:textSize="9.5sp"
+                        android:textStyle="bold"/>
+                </FrameLayout>
+
+                <!-- yearly -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:background="@drawable/ad_card_lg"
+                    android:elevation="3dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:padding="20dp">
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <LinearLayout
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:letterSpacing="0.1"
+                                android:text="YEARLY"
+                                android:textColor="#7B82A8"
+                                android:textSize="11sp"
+                                android:textStyle="bold"/>
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="22dp"
+                                android:layout_marginStart="10dp"
+                                android:background="@drawable/ad_chip_green"
+                                android:gravity="center"
+                                android:paddingStart="10dp"
+                                android:paddingEnd="10dp"
+                                android:text="Best value"
+                                android:textColor="#2ED47A"
+                                android:textSize="10sp"
+                                android:textStyle="bold"/>
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:gravity="bottom"
+                            android:orientation="horizontal">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="₹999"
+                                android:textColor="#1F2A5C"
+                                android:textSize="28sp"
+                                android:textStyle="bold"/>
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="8dp"
+                                android:layout_marginBottom="5dp"
+                                android:text="for 1 year"
+                                android:textColor="#7B82A8"
+                                android:textSize="12sp"/>
+                        </LinearLayout>
+                    </LinearLayout>
+
+                <TextView
+                    android:id="@+id/btnPayYearly"
+                    android:layout_width="72dp"
+                    android:layout_height="36dp"
+                    android:background="@drawable/ad_btn_outline"
+                    android:gravity="center"
+                    android:text="Buy"
+                    android:textColor="#4B6FFF"
+                    android:textSize="13sp"
+                    android:textStyle="bold"/>
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/tvPaymentResult"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:gravity="center"
+                    android:textColor="#1F2A5C"
+                    android:textSize="12.5sp"/>
+
+                <!-- promo code -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="52dp"
+                    android:layout_marginTop="12dp"
+                    android:background="@drawable/ad_input_pill"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingStart="20dp"
+                    android:paddingEnd="10dp">
+
+                    <EditText
+                        android:id="@+id/etCode"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="1"
+                        android:background="@null"
+                        android:hint="Have a promo code?"
+                        android:imeOptions="actionDone"
+                        android:inputType="textCapCharacters|textNoSuggestions"
+                        android:maxLength="40"
+                        android:maxLines="1"
+                        android:textColor="#1F2A5C"
+                        android:textColorHint="#7B82A8"
+                        android:textSize="13sp"/>
+
+                    <TextView
+                        android:id="@+id/btnRedeem"
+                        android:layout_width="70dp"
+                        android:layout_height="34dp"
+                        android:background="@drawable/ad_btn_primary"
+                        android:gravity="center"
+                        android:text="Apply"
+                        android:textColor="#FFFFFF"
+                        android:textSize="12sp"
+                        android:textStyle="bold"/>
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/tvRedeemResult"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:gravity="center"
+                    android:textColor="#1F2A5C"
+                    android:textSize="12.5sp"/>
+
+                <TextView
+                    android:id="@+id/btnCheckPayment"
+                    android:layout_width="match_parent"
+                    android:layout_height="44dp"
+                    android:gravity="center"
+                    android:text="Paid but plan not active? Contact support"
+                    android:textColor="#4B6FFF"
+                    android:textSize="11.5sp"
+                    android:textStyle="bold"/>
+
+                <TextView
+                    android:id="@+id/tvDeviceId"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:gravity="center"
+                    android:textColor="#A9AECB"
+                    android:textSize="10sp"/>
+            </LinearLayout>
+        </ScrollView>
+</LinearLayout>

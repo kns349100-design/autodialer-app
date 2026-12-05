@@ -30,6 +30,8 @@ class SubscriptionActivity : AppCompatActivity(), PaymentResultWithDataListener 
         super.onCreate(savedInstanceState)
         binding = ActivitySubscriptionBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        applyHeaderStatusBar()
+        binding.btnBack.onTap { finish() }
 
         subscriptionManager = SubscriptionManager(this)
         subscriptionManager.ensureFirstLaunchRecorded()
@@ -232,21 +234,12 @@ class SubscriptionActivity : AppCompatActivity(), PaymentResultWithDataListener 
     /** Clear confirmation of exactly what was bought - plan name, price paid, and the exact
      * date/time it now runs out - so there's never any ambiguity about what a payment got. */
     private fun showCongratulationsDialog(planType: String, amountRupees: Int?) {
-        val (planName, priceLabel) = subscriptionManager.planDisplayInfo(planType)
+        val planName = subscriptionManager.planShortName(planType)
         val expiryLabel = subscriptionManager.expiryDateLabel()
 
         val dialogView = layoutInflater.inflate(R.layout.dialog_congrats, null)
-        dialogView.findViewById<android.widget.TextView>(R.id.tvCongratsPlanName).text = planName
-        dialogView.findViewById<android.widget.TextView>(R.id.tvCongratsBadge).text = planType
+        dialogView.findViewById<android.widget.TextView>(R.id.tvCongratsSubtitle).text = "$planName plan is now active"
         dialogView.findViewById<android.widget.TextView>(R.id.tvCongratsExpiry).text = expiryLabel
-
-        val amountView = dialogView.findViewById<android.widget.TextView>(R.id.tvCongratsAmount)
-        if (amountRupees != null) {
-            amountView.text = "₹$amountRupees paid • $priceLabel"
-            amountView.visibility = android.view.View.VISIBLE
-        } else {
-            amountView.visibility = android.view.View.GONE
-        }
 
         val dialog = androidx.appcompat.app.AlertDialog.Builder(this)
             .setView(dialogView)

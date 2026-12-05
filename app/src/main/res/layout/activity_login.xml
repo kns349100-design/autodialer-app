@@ -49,20 +49,13 @@
             </FrameLayout>
 
             <!-- app icon -->
-            <FrameLayout
+            <ImageView
                 android:layout_width="110dp"
                 android:layout_height="110dp"
                 android:layout_gravity="center_horizontal"
                 android:layout_marginTop="16dp"
-                android:background="@drawable/bg_icon_chip">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_gravity="center"
-                    android:text="&#128172;"
-                    android:textSize="48sp"/>
-            </FrameLayout>
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_logo_chat"/>
 
             <!-- status / error line (both steps) -->
             <TextView
@@ -417,4 +410,96 @@
             </LinearLayout>
         </LinearLayout>
     </ScrollView>
+
+    <!-- shown right after a correct OTP while the plan is restored -->
+    <LinearLayout
+        android:id="@+id/restoreOverlay"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@drawable/ad_screen_bg"
+        android:clickable="true"
+        android:focusable="true"
+        android:gravity="center_horizontal"
+        android:orientation="vertical"
+        android:paddingStart="24dp"
+        android:paddingEnd="24dp"
+        android:visibility="gone">
+
+        <ImageView
+            android:layout_width="110dp"
+            android:layout_height="110dp"
+            android:layout_marginTop="150dp"
+            android:importantForAccessibility="no"
+            android:src="@drawable/ic_logo_chat"/>
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="34dp"
+            android:text="Signed in"
+            android:textColor="#FFFFFF"
+            android:textSize="22sp"
+            android:textStyle="bold"/>
+
+        <TextView
+            android:id="@+id/tvRestoreInfo"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:alpha="0.9"
+            android:text="Restoring your plan..."
+            android:textColor="#FFFFFF"
+            android:textSize="14sp"/>
+
+        <ProgressBar
+            android:id="@+id/pbRestore"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:layout_marginTop="28dp"
+            android:indeterminateTint="#FFFFFF"/>
+
+        <LinearLayout
+            android:id="@+id/cardRestorePlan"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="70dp"
+            android:background="@drawable/ad_card"
+            android:elevation="4dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:padding="18dp"
+            android:visibility="invisible">
+
+            <ImageView
+                android:layout_width="26dp"
+                android:layout_height="26dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_check"
+                android:tint="#2ED47A"/>
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="14dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Plan found on your account"
+                    android:textColor="#1F2A5C"
+                    android:textSize="13.5sp"
+                    android:textStyle="bold"/>
+
+                <TextView
+                    android:id="@+id/tvRestorePlan"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:textColor="#7B82A8"
+                    android:textSize="12sp"/>
+            </LinearLayout>
+        </LinearLayout>
+    </LinearLayout>
 </FrameLayout>

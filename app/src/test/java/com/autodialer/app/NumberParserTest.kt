@@ -130,3 +130,14 @@ class DialableTest {
         assertEquals("14155552671", PhoneUtils.toWhatsAppId("+14155552671"))
     }
 }
+
+class PhoneDisplayTest {
+    @Test fun `indian numbers are grouped for reading`() {
+        assertEquals("+91 90750 34748", PhoneUtils.display("9075034748"))
+        assertEquals("+91 90750 34748", PhoneUtils.display("+919075034748"))
+        assertEquals("+91 90750 34748", PhoneUtils.display("09075034748"))
+    }
+    @Test fun `other numbers are left alone`() {
+        assertEquals("+14155552671", PhoneUtils.display("+14155552671"))
+    }
+}

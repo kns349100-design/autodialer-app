@@ -40,4 +40,10 @@ object PhoneUtils {
 
     /** Digits-only international form for wa.me links (country code first, no "+"). */
     fun toWhatsAppId(phone: String): String = toDialable(phone).filter { it.isDigit() }
+
+    /** Friendly form for screens: "+91 90750 34748". Anything that is not an Indian mobile is shown as typed. */
+    fun display(phone: String): String {
+        val n = normalize(phone.trim())
+        return if (n.length == 12 && n.startsWith("91")) "+91 ${n.substring(2, 7)} ${n.substring(7)}" else phone.trim()
+    }
 }

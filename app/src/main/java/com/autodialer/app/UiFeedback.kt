@@ -36,3 +36,19 @@ fun View.setActionEnabled(enabled: Boolean) {
     isEnabled = enabled
     alpha = if (enabled) 1f else DISABLED_ALPHA
 }
+
+/** Soft status chip: pale tint of [color] as the background and [color] as the text colour. */
+fun android.widget.TextView.softChip(color: Int) {
+    val bg = android.graphics.drawable.GradientDrawable().apply {
+        cornerRadius = 100f * resources.displayMetrics.density
+        setColor((color and 0x00FFFFFF) or 0x24000000)
+    }
+    background = bg
+    setTextColor(color)
+}
+
+/** Header screens: purple status bar with light icons, matching the gradient header below it. */
+fun android.app.Activity.applyHeaderStatusBar() {
+    window.statusBarColor = 0xFF6D63F5.toInt()
+    androidx.core.view.WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars = false
+}

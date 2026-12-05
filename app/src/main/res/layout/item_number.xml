@@ -2,43 +2,65 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:orientation="horizontal"
+    android:layout_marginBottom="8dp"
+    android:background="@drawable/ad_card"
+    android:elevation="2dp"
     android:gravity="center_vertical"
+    android:minHeight="60dp"
+    android:orientation="horizontal"
+    android:paddingStart="12dp"
     android:paddingTop="10dp"
-    android:paddingBottom="10dp"
-    android:paddingStart="4dp"
-    android:paddingEnd="4dp">
+    android:paddingEnd="12dp"
+    android:paddingBottom="10dp">
 
     <TextView
         android:id="@+id/tvAvatar"
-        android:layout_width="34dp"
-        android:layout_height="34dp"
-        android:background="@drawable/bg_avatar"
+        android:layout_width="40dp"
+        android:layout_height="40dp"
+        android:background="@drawable/ad_avatar"
         android:gravity="center"
-        android:textColor="@color/text_primary_dark"
-        android:textSize="13sp"
-        android:text="?"/>
+        android:text="#"
+        android:textColor="#4B6FFF"
+        android:textSize="15sp"
+        android:textStyle="bold"/>
 
-    <TextView
-        android:id="@+id/tvNumberLabel"
+    <LinearLayout
         android:layout_width="0dp"
         android:layout_height="wrap_content"
+        android:layout_marginStart="12dp"
         android:layout_weight="1"
-        android:layout_marginStart="10dp"
-        android:textColor="@color/text_secondary_dark"
-        android:textSize="13sp"
-        android:text="Number"/>
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/tvLeadName"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="#1F2A5C"
+            android:textSize="14sp"
+            android:textStyle="bold"/>
+
+        <TextView
+            android:id="@+id/tvLeadPhone"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="1dp"
+            android:textColor="#7B82A8"
+            android:textSize="12sp"/>
+    </LinearLayout>
 
     <TextView
         android:id="@+id/tvBadge"
         android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:paddingStart="10dp"
-        android:paddingEnd="10dp"
-        android:paddingTop="4dp"
-        android:paddingBottom="4dp"
-        android:textSize="10sp"
-        android:visibility="gone"
-        android:text="Status"/>
-
+        android:layout_height="24dp"
+        android:layout_marginStart="8dp"
+        android:background="@drawable/ad_chip_amber"
+        android:gravity="center"
+        android:paddingStart="12dp"
+        android:paddingEnd="12dp"
+        android:text="Pending"
+        android:textColor="#FFB020"
+        android:textSize="11sp"
+        android:textStyle="bold"/>
 </LinearLayout>

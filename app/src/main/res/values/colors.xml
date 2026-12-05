@@ -51,5 +51,20 @@
     <color name="neon_purple_soft">#2D1B4E</color>
     <color name="neon_card_bg">#160F26</color>
     <color name="neon_green">#22D3AA</color>
+
+    <!-- New light UI (v2) -->
+    <color name="ad_navy">#1F2A5C</color>
+    <color name="ad_blue">#4B6FFF</color>
+    <color name="ad_violet">#8B5CF6</color>
+    <color name="ad_bg">#F3F5FF</color>
+    <color name="ad_grey">#7B82A8</color>
+    <color name="ad_light">#E6E9F8</color>
+    <color name="ad_green">#2ED47A</color>
+    <color name="ad_red">#FF3B5C</color>
+    <color name="ad_amber">#FFB020</color>
+    <color name="ad_white">#FFFFFF</color>
+    <color name="ad_dim">#8C0B0E24</color>
+    <color name="ad_wa_green">#1FA855</color>
+    <color name="ad_hint">#A9AECB</color>
 </resources>
 

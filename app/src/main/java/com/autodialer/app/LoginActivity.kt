@@ -291,10 +291,21 @@ class LoginActivity : AppCompatActivity() {
                 authManager.setLoggedIn(email)
                 // Wait for this email's plan / trial to be restored from the server BEFORE opening
                 // the app, so a returning customer never sees a "no plan" screen by mistake.
-                binding.tvLoginStatus.text = "Signed in. Restoring your plan..."
+                binding.restoreOverlay.visibility = View.VISIBLE
+                hideKeyboard()
                 subscriptions.restoreAfterLogin {
                     busy = false
-                    if (!isFinishing && !isDestroyed) goToMain()
+                    if (isFinishing || isDestroyed) return@restoreAfterLogin
+                    if (subscriptions.hasPaidPlan() || subscriptions.isTrialActive()) {
+                        // Show the restored plan for a moment so the customer sees it came back.
+                        binding.pbRestore.visibility = View.GONE
+                        binding.tvRestoreInfo.text = "Welcome back"
+                        binding.tvRestorePlan.text = subscriptions.planSummaryForSettings()
+                        binding.cardRestorePlan.visibility = View.VISIBLE
+                        handler.postDelayed({ if (!isFinishing && !isDestroyed) goToMain() }, 900)
+                    } else {
+                        goToMain()
+                    }
                 }
             } else {
                 busy = false
