@@ -1070,11 +1070,30 @@ function handleVerifyOtp(e) {
     var rowNum = findUserRow(sheet, acct.key);
     if (rowNum === -1) {
       sheet.appendRow([safeCell(acct.key), '', safeCell(deviceId), now, 0, 0]);
-      return jsonResponse({ status: 'ok', registered: true });
+      return jsonResponse(loginBundle(acct.key, deviceId, sheet, -1, { status: 'ok', registered: true }));
     }
     sheet.getRange(rowNum, 3, 1, 4).setValues([[safeCell(deviceId), now, 0, 0]]);
-    return jsonResponse({ status: 'ok', registered: false });
+    return jsonResponse(loginBundle(acct.key, deviceId, sheet, rowNum, { status: 'ok', registered: false }));
   });
+}
+
+/**
+ * SPEED: everything the app needs right after sign-in - this email's paid plan and free-trial
+ * history - travels in the verifyOtp answer itself. The app used to make two more server calls
+ * (check + trialInfo) and wait for both; now login needs a single round trip.
+ * Must run while the script lock is held (it may claim legacy activation rows).
+ */
+function loginBundle(accountKey, deviceId, usersSheet, rowNum, base) {
+  base.trial = { used: false, startedAt: 0 };
+  if (rowNum !== -1) {
+    var row = usersSheet.getRange(rowNum, 1, 1, 8).getValues()[0];
+    var used = row[6] === true || String(row[6]).toUpperCase() === 'TRUE';
+    if (used) base.trial = { used: true, startedAt: Number(row[7]) || 0 };
+  }
+  var latest = latestActivationForAccount(deviceId, accountKey, true);
+  if (latest.expiryAt > 0) base.plan = { expiryAt: latest.expiryAt, planType: latest.planType };
+  base.hasUnclaimed = deviceHasUnclaimedOrders(deviceId);
+  return base;
 }
 
 function handleCheckSession(e) {

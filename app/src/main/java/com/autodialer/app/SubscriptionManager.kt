@@ -284,6 +284,24 @@ class SubscriptionManager(private val context: Context) {
         }.start()
     }
 
+    /** True when the sign-in answer already carries plan + trial info (current backend). */
+    fun hasLoginBundle(answer: JSONObject?): Boolean = answer != null && answer.has("trial")
+
+    /**
+     * Applies the plan and free-trial history that arrive inside the sign-in answer, so login needs
+     * no further server calls. Unclaimed payments (rare) are synced quietly in the background.
+     */
+    fun applyLoginBundle(answer: JSONObject) {
+        answer.optJSONObject("plan")?.let { applyServerPlan(it) }
+        val trial = answer.optJSONObject("trial")
+        if (trial != null && trial.optBoolean("used", false) && !prefs.contains("trialStartedAt")) {
+            val startedAt = trial.optLong("startedAt", 0L)
+            if (startedAt > 0L) prefs.edit().putLong("trialStartedAt", startedAt).apply()
+        }
+        prefs.edit().putLong("lastStatusCheck", System.currentTimeMillis()).apply()
+        if (answer.optBoolean("hasUnclaimed", false)) Thread { syncUnclaimedPayments() }.start()
+    }
+
     private fun applyServerPlan(json: JSONObject) {
         val expiryAt = json.optLong("expiryAt", 0L)
         val planType = json.optString("planType", "")

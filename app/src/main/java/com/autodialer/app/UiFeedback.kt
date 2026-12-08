@@ -3,7 +3,9 @@ package com.autodialer.app
 import android.annotation.SuppressLint
 import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
+import android.view.SoundEffectConstants
 import android.view.View
+import android.view.animation.OvershootInterpolator
 
 /**
  * One consistent "this was tapped" feeling for every button in the app: a quick press-in
@@ -17,16 +19,29 @@ fun View.onTap(action: (View) -> Unit) {
     setOnTouchListener { v, event ->
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN ->
-                v.animate().scaleX(0.96f).scaleY(0.96f).alpha(0.8f).setDuration(70).start()
+                v.animate().cancel().also {
+                    v.animate().scaleX(0.92f).scaleY(0.92f).alpha(0.85f).setDuration(90).setInterpolator(null).start()
+                }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL ->
-                v.animate().scaleX(1f).scaleY(1f).alpha(if (v.isEnabled) 1f else DISABLED_ALPHA).setDuration(120).start()
+                v.animate().scaleX(1f).scaleY(1f).alpha(if (v.isEnabled) 1f else DISABLED_ALPHA)
+                    .setDuration(240).setInterpolator(OvershootInterpolator(2.4f)).start()
         }
         false
     }
     setOnClickListener { v ->
+        // press-in + springy release (above), a vibration tick and the system click sound
+        // (the sound follows the phone's "touch sounds" setting).
         v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+        v.playSoundEffect(SoundEffectConstants.CLICK)
         action(v)
     }
+}
+
+/** Quick left-right shake - used to say "this input is not right". */
+fun View.shake() {
+    val d = resources.displayMetrics.density
+    android.animation.ObjectAnimator.ofFloat(this, "translationX", 0f, -12f * d, 12f * d, -9f * d, 9f * d, -4f * d, 4f * d, 0f)
+        .setDuration(380).start()
 }
 
 private const val DISABLED_ALPHA = 0.5f

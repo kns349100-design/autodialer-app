@@ -60,9 +60,9 @@ class AuthManager(private val context: Context) {
     }
 
     /** Checks the OTP. On success this device becomes the number's only active device. */
-    fun verifyOtp(email: String, otp: String, onResult: (success: Boolean, message: String) -> Unit) {
+    fun verifyOtp(email: String, otp: String, onResult: (success: Boolean, message: String, answer: JSONObject?) -> Unit) {
         if (SubscriptionManager.SCRIPT_URL.startsWith("PASTE_")) {
-            onResult(false, "Backend not set up yet - follow backend/SETUP.md")
+            onResult(false, "AutoDialer is not set up correctly. Please update the app.", null)
             return
         }
         Thread {
@@ -73,12 +73,12 @@ class AuthManager(private val context: Context) {
                     "&deviceId=${URLEncoder.encode(deviceId(), "UTF-8")}"
                 val json = JSONObject(httpGet(url))
                 if (json.optString("status") == "ok") {
-                    mainHandler.post { onResult(true, "Logged in") }
+                    mainHandler.post { onResult(true, "Logged in", json) }
                 } else {
-                    mainHandler.post { onResult(false, json.optString("message", "Login failed")) }
+                    mainHandler.post { onResult(false, json.optString("message", "Login failed. Please try again."), null) }
                 }
             } catch (e: Exception) {
-                mainHandler.post { onResult(false, "Check your internet and try again") }
+                mainHandler.post { onResult(false, "Please check your internet connection and try again.", null) }
             }
         }.start()
     }

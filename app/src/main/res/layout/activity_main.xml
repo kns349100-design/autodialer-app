@@ -477,7 +477,7 @@
                             android:layout_marginTop="14dp"
                             android:background="@drawable/ad_input_surface"
                             android:gravity="top|start"
-                            android:hint="One per line. Optional name:&#10;Rahul, 9876543210"
+                            android:hint="Paste or type numbers, one per line.&#10;A name before the number is optional."
                             android:inputType="textMultiLine"
                             android:padding="14dp"
                             android:textColor="#1F2A5C"

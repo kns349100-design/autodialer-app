@@ -234,7 +234,11 @@ class LoginActivity : AppCompatActivity() {
 
     private fun validEmail(): String? {
         val email = EmailValidator.normalize(binding.etEmail.text.toString())
-        if (email == null) binding.tvLoginStatus.text = "Please enter a valid email address."
+        if (email == null) {
+            binding.tvLoginStatus.text = "Please enter a valid email address."
+            binding.emailSection.shake()
+            binding.etEmail.requestFocus()
+        }
         return email
     }
 
@@ -248,6 +252,7 @@ class LoginActivity : AppCompatActivity() {
 
         // Open the OTP step immediately - never make the user stare at the email screen while the
         // (slow, free) backend works.
+        animateStepChange()
         showOtpStep(email)
         binding.tvLoginStatus.text = "Sending OTP..."
         startSlowHint("Still sending. This can take a few seconds...")
@@ -280,7 +285,7 @@ class LoginActivity : AppCompatActivity() {
         renderOtpBoxes()
         binding.tvLoginStatus.text = "Verifying..."
         startSlowHint("Still verifying. This can take a few seconds...")
-        authManager.verifyOtp(email, otp.toString()) { success, message ->
+        authManager.verifyOtp(email, otp.toString()) { success, message, answer ->
             cancelSlowHint()
             if (success) {
                 clearPending()
@@ -289,30 +294,39 @@ class LoginActivity : AppCompatActivity() {
                 if (previous.isNotEmpty() && previous != email) clearPreviousAccountData()
                 subscriptions.bindAccount(email) // plan + trial follow the email, never the phone
                 authManager.setLoggedIn(email)
-                // Wait for this email's plan / trial to be restored from the server BEFORE opening
-                // the app, so a returning customer never sees a "no plan" screen by mistake.
-                binding.restoreOverlay.visibility = View.VISIBLE
-                hideKeyboard()
-                subscriptions.restoreAfterLogin {
-                    busy = false
-                    if (isFinishing || isDestroyed) return@restoreAfterLogin
-                    if (subscriptions.hasPaidPlan() || subscriptions.isTrialActive()) {
-                        // Show the restored plan for a moment so the customer sees it came back.
-                        binding.pbRestore.visibility = View.GONE
-                        binding.tvRestoreInfo.text = "Welcome back"
-                        binding.tvRestorePlan.text = subscriptions.planSummaryForSettings()
-                        binding.cardRestorePlan.visibility = View.VISIBLE
-                        handler.postDelayed({ if (!isFinishing && !isDestroyed) goToMain() }, 900)
-                    } else {
-                        goToMain()
-                    }
+                if (answer != null && subscriptions.hasLoginBundle(answer)) {
+                    // Fast path: the sign-in answer already carries this email's plan and trial history.
+                    subscriptions.applyLoginBundle(answer)
+                    finishLogin(subscriptions)
+                } else {
+                    // Older server: fetch plan + trial with extra calls, behind the restoring screen.
+                    binding.restoreOverlay.visibility = View.VISIBLE
+                    hideKeyboard()
+                    subscriptions.restoreAfterLogin { finishLogin(subscriptions) }
                 }
             } else {
                 busy = false
                 binding.tvLoginStatus.text = message
+                binding.otpSection.shake()
                 otp.setLength(0) // ready to enter the code again
                 renderOtpBoxes()
             }
+        }
+    }
+
+    /** Opens the app. A returning customer sees their restored plan for a split second first. */
+    private fun finishLogin(subscriptions: SubscriptionManager) {
+        busy = false
+        if (isFinishing || isDestroyed) return
+        if (subscriptions.hasPaidPlan() || subscriptions.isTrialActive()) {
+            binding.restoreOverlay.visibility = View.VISIBLE
+            binding.pbRestore.visibility = View.GONE
+            binding.tvRestoreInfo.text = "Welcome back"
+            binding.tvRestorePlan.text = subscriptions.planSummaryForSettings()
+            binding.cardRestorePlan.visibility = View.VISIBLE
+            handler.postDelayed({ if (!isFinishing && !isDestroyed) goToMain() }, 350)
+        } else {
+            goToMain()
         }
     }
 
@@ -346,6 +360,7 @@ class LoginActivity : AppCompatActivity() {
 
     private fun backToEmailEntry() {
         if (busy) return
+        animateStepChange()
         stopCountdown()
         clearPending()
         otp.setLength(0)
@@ -360,6 +375,14 @@ class LoginActivity : AppCompatActivity() {
         binding.etEmail.isEnabled = true
         backToEmailCallback.isEnabled = false
         binding.etEmail.requestFocus()
+    }
+
+    /** Smooth fade / slide between the email step and the OTP step, so a tap visibly "does something". */
+    private fun animateStepChange() {
+        android.transition.TransitionManager.beginDelayedTransition(
+            binding.root,
+            android.transition.AutoTransition().setDuration(220)
+        )
     }
 
     private fun hideKeyboard() {

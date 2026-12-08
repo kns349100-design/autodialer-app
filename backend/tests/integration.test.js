@@ -282,6 +282,25 @@ console.log('User-facing messages are professional English');
   ok(probes.every(p => p.status === 'error' && String(p.message).length > 10), 'every failure has a readable message');
 }
 
+console.log('Sign-in answer carries plan + trial (one round trip)');
+{
+  const e = makeEnv();
+  // brand-new account: nothing yet
+  const r0 = login(e, EM, D1);
+  ok(r0 && r0.trial && r0.trial.used === false, 'new account: trial not used');
+  ok(!r0.plan, 'new account: no plan in the answer');
+  // redeem a code, sign in again from another device: the plan arrives inside the sign-in answer
+  e.sheets.Codes.rows.push(['BUNDLE30', 'MONTHLY', 0, 0, true]);
+  e.call({ action: 'redeem', code: 'BUNDLE30', deviceId: D1, email: EM });
+  const r1 = login(e, EM, D2);
+  ok(r1.plan && r1.plan.planType === 'MONTHLY' && r1.plan.expiryAt > Date.now(), 'plan is returned by verifyOtp');
+  // a used trial is reported with its start time
+  e.call({ action: 'startTrial', email: EM, deviceId: D2 });
+  const r2 = login(e, EM, D2);
+  ok(r2.trial.used === true && r2.trial.startedAt > 0, 'used trial + start time returned by verifyOtp');
+  ok(typeof r2.hasUnclaimed === 'boolean', 'unclaimed-payments flag returned');
+}
+
 console.log('Plan follows the email (reinstall / new phone) + disposable emails');
 {
   const e = makeEnv();
