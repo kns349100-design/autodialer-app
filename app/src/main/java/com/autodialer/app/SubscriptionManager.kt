@@ -228,6 +228,9 @@ class SubscriptionManager(private val context: Context) {
         else -> "No active plan"
     }
 
+    /** Short name of the cached paid plan, e.g. "Monthly" ("Plan" if unknown). */
+    fun currentPlanShortName(): String = planShortName(cachedPlanType())
+
     /** True while a paid plan (not just the free trial) is active. */
     fun hasPaidPlan(): Boolean = isSubscribed()
 
