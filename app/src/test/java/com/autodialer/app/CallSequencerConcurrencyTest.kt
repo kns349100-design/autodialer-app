@@ -138,7 +138,7 @@ class CallSequencerConcurrencyTest {
                 0 -> dispatch(seq.start())
                 1 -> dispatch(seq.continueSequence())
                 2 -> seq.pause()
-                3 -> dispatch(seq.resume())
+                3 -> seq.resume()
                 4 -> seq.stop()
                 else -> dispatch(seq.skip())
             }
@@ -182,7 +182,13 @@ class CallSequencerConcurrencyTest {
         var guard = 0
         while (guard++ < 10 * n) {
             seq.onCallConnected(); seq.onCallEnded()           // the in-flight call finishes
-            val idx = seq.continueSequence() ?: break            // null only when nothing is left to dial
+            var idx = seq.continueSequence()
+            if (idx == null && seq.inFlightCount() > 0) {
+                // Storm stopped between granting an index and markDialIssued/abortDial
+                seq.abortDial(seq.currentIndex)
+                idx = seq.continueSequence()
+            }
+            if (idx == null) break                             // null only when nothing is left to dial
             if (placed.get(idx) > 0) doubleDial.incrementAndGet()
             if (seq.markDialIssued(idx)) placed.incrementAndGet(idx)
         }
