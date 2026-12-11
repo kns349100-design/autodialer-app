@@ -76,9 +76,9 @@ class CallSequencer(val total: Int) {
     /** The dial was never placed (busy line, permission denied, exception). Makes the lead retryable. */
     fun abortDial(index: Int): Boolean = synchronized(lock) {
         if (index !in 0 until total) return false
-        if (phases[index] != Phase.DIALING || issued[index]) return false
+        if (!active || index != cur || phases[index] != Phase.DIALING || issued[index]) return false
         phases[index] = Phase.ABORTED
-        if (index == cur) active = false
+        active = false
         true
     }
 
@@ -128,7 +128,7 @@ class CallSequencer(val total: Int) {
     fun stop() = synchronized(lock) {
         isStopped = true
         isPaused = false
-        if (active && cur in 0 until total) {
+        if (cur in 0 until total) {
             if (issued[cur] || phases[cur] == Phase.CONNECTED) {
                 // A call exists (maybe answered). It is NEVER put back to PENDING.
                 phases[cur] = Phase.COMPLETED
