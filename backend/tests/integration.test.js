@@ -128,6 +128,7 @@ console.log('Email OTP login');
   ok(s.status === 'ok', 'sendOtp ok'); ok(e.sentMails.length === 1 && e.sentMails[0].to === EM, 'OTP is mailed to the typed address');
   ok(/AutoDialer/.test(e.sentMails[0].subject) && e.sentMails[0].noReply === true, 'subject + noReply set');
   ok(!/@|http|password|secret/i.test(e.sentMails[0].body), 'mail body carries no addresses, links or secrets');
+  ok(e.sentMails[0].name === 'AutoDialer', 'sender display name is the app name, never a personal name');
   ok(e.call({ action: 'sendOtp', email: EM, deviceId: D1 }).message.includes('wait'), 'resend cooldown enforced');
   ok(e.call({ action: 'verifyOtp', email: EM, otp: '000000', deviceId: D1 }).message.includes('Wrong OTP'), 'wrong OTP rejected');
   const v = e.call({ action: 'verifyOtp', email: EM, otp: lastOtp(e), deviceId: D1 });
@@ -298,7 +299,7 @@ console.log('Sign-in answer carries plan + trial (one round trip)');
   e.call({ action: 'startTrial', email: EM, deviceId: D2 });
   const r2 = login(e, EM, D2);
   ok(r2.trial.used === true && r2.trial.startedAt > 0, 'used trial + start time returned by verifyOtp');
-  ok(typeof r2.hasUnclaimed === 'boolean', 'unclaimed-payments flag returned');
+  ok(r2.hasUnclaimed === undefined, 'sign-in answer stays lean (no Orders lookup)');
 }
 
 console.log('Plan follows the email (reinstall / new phone) + disposable emails');

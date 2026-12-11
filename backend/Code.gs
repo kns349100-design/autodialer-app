@@ -73,8 +73,15 @@ function routeRequest(e) {
 
 /** Like getSheet, but creates the tab (with a header row) the first time it is needed, so new
  * features never fail just because a tab was not created by hand. */
+// SPEED: look the spreadsheet up once per request, not on every sheet access.
+var _spreadsheetHandle = null;
+function activeSpreadsheet() {
+  if (!_spreadsheetHandle) _spreadsheetHandle = SpreadsheetApp.getActiveSpreadsheet();
+  return _spreadsheetHandle;
+}
+
 function getOrCreateSheet(name, headers) {
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var ss = activeSpreadsheet();
   var sheet = ss.getSheetByName(name);
   if (!sheet) {
     sheet = ss.insertSheet(name);
@@ -84,7 +91,7 @@ function getOrCreateSheet(name, headers) {
 }
 
 function getSheet(name) {
-  var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(name);
+  var sheet = activeSpreadsheet().getSheetByName(name);
   if (!sheet) throw new Error('Missing sheet tab: ' + name);
   return sheet;
 }
@@ -945,10 +952,13 @@ function parseAccount(e) {
 /** Sends the OTP from the Apps Script owner's Gmail. Returns true if Gmail accepted it. */
 function sendOtpEmail(to, otp) {
   try {
+    // The name people see as the sender. Script property MAIL_SENDER_NAME can change it; it never
+    // falls back to the account owner's personal name.
+    var senderName = PropertiesService.getScriptProperties().getProperty('MAIL_SENDER_NAME') || 'AutoDialer';
     MailApp.sendEmail({
       to: to,
       subject: 'AutoDialer login code: ' + otp,
-      name: 'AutoDialer',
+      name: senderName,
       noReply: true,
       body: 'Your AutoDialer login code is ' + otp + '.\n\n' +
         'It is valid for 10 minutes and works only once.\n' +
@@ -1066,14 +1076,19 @@ function handleVerifyOtp(e) {
 
     // Correct OTP - this device becomes the one and only active device for this email.
     // (Whatever device was logged in before is signed out the next time it checks its session.)
+    // SPEED: ONE read of the Users tab gives both the row number and the trial columns.
     var sheet = getUsersSheet();
-    var rowNum = findUserRow(sheet, acct.key);
+    var data = sheet.getDataRange().getValues();
+    var rowNum = -1, userRow = null;
+    for (var i = 1; i < data.length; i++) {
+      if (String(data[i][0]).trim() === acct.key) { rowNum = i + 1; userRow = data[i]; break; }
+    }
     if (rowNum === -1) {
       sheet.appendRow([safeCell(acct.key), '', safeCell(deviceId), now, 0, 0]);
-      return jsonResponse(loginBundle(acct.key, deviceId, sheet, -1, { status: 'ok', registered: true }));
+      return jsonResponse(loginBundle(acct.key, deviceId, null, { status: 'ok', registered: true }));
     }
     sheet.getRange(rowNum, 3, 1, 4).setValues([[safeCell(deviceId), now, 0, 0]]);
-    return jsonResponse(loginBundle(acct.key, deviceId, sheet, rowNum, { status: 'ok', registered: false }));
+    return jsonResponse(loginBundle(acct.key, deviceId, userRow, { status: 'ok', registered: false }));
   });
 }
 
@@ -1083,16 +1098,16 @@ function handleVerifyOtp(e) {
  * (check + trialInfo) and wait for both; now login needs a single round trip.
  * Must run while the script lock is held (it may claim legacy activation rows).
  */
-function loginBundle(accountKey, deviceId, usersSheet, rowNum, base) {
+function loginBundle(accountKey, deviceId, userRow, base) {
   base.trial = { used: false, startedAt: 0 };
-  if (rowNum !== -1) {
-    var row = usersSheet.getRange(rowNum, 1, 1, 8).getValues()[0];
-    var used = row[6] === true || String(row[6]).toUpperCase() === 'TRUE';
-    if (used) base.trial = { used: true, startedAt: Number(row[7]) || 0 };
+  if (userRow) {
+    var used = userRow[6] === true || String(userRow[6]).toUpperCase() === 'TRUE';
+    if (used) base.trial = { used: true, startedAt: Number(userRow[7]) || 0 };
   }
   var latest = latestActivationForAccount(deviceId, accountKey, true);
   if (latest.expiryAt > 0) base.plan = { expiryAt: latest.expiryAt, planType: latest.planType };
-  base.hasUnclaimed = deviceHasUnclaimedOrders(deviceId);
+  // Unclaimed payments are NOT looked up here (that would read the Orders tab on every login);
+  // the app's normal status check right after login reports them.
   return base;
 }
 

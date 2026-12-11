@@ -303,21 +303,29 @@ class LoginActivity : AppCompatActivity() {
         authManager.verifyOtp(email, otp.toString()) { success, message, answer ->
             cancelSlowHint()
             if (success) {
-                clearPending()
-                val subscriptions = SubscriptionManager(this)
-                val previous = subscriptions.boundEmail()
-                if (previous.isNotEmpty() && previous != email) clearPreviousAccountData()
-                subscriptions.bindAccount(email) // plan + trial follow the email, never the phone
-                authManager.setLoggedIn(email)
-                if (answer != null && subscriptions.hasLoginBundle(answer)) {
+                // Saving the login is several encrypted writes - do them off the main thread so the
+                // screen stays smooth, then continue.
+                Thread {
+                    clearPending()
+                    val subscriptions = SubscriptionManager(this)
+                    val previous = subscriptions.boundEmail()
+                    if (previous.isNotEmpty() && previous != email) clearPreviousAccountData()
+                    subscriptions.bindAccount(email) // plan + trial follow the email, never the phone
+                    authManager.setLoggedIn(email)
+                    val fast = answer != null && subscriptions.hasLoginBundle(answer)
                     // Fast path: the sign-in answer already carries this email's plan and trial history.
-                    subscriptions.applyLoginBundle(answer)
-                    finishLogin(subscriptions)
-                } else {
-                    // Older server: fetch plan + trial with extra calls, behind the welcome screen.
-                    showWelcome()
-                    subscriptions.restoreAfterLogin { finishLogin(subscriptions) }
-                }
+                    if (fast && answer != null) subscriptions.applyLoginBundle(answer)
+                    runOnUiThread {
+                        if (isFinishing || isDestroyed) return@runOnUiThread
+                        if (fast) {
+                            finishLogin(subscriptions)
+                        } else {
+                            // Older server: fetch plan + trial with extra calls, behind the welcome screen.
+                            showWelcome()
+                            subscriptions.restoreAfterLogin { finishLogin(subscriptions) }
+                        }
+                    }
+                }.start()
             } else {
                 busy = false
                 setKeypadBusy(false)
@@ -347,7 +355,7 @@ class LoginActivity : AppCompatActivity() {
             else "Free trial is active"
             binding.tvRestorePlan.text = subscriptions.remainingTimeLabel()
             binding.cardRestorePlan.visibility = View.VISIBLE
-            handler.postDelayed({ if (!isFinishing && !isDestroyed) goToMain() }, 450)
+            handler.postDelayed({ if (!isFinishing && !isDestroyed) goToMain() }, 250)
         } else {
             goToMain()
         }

@@ -273,15 +273,19 @@ class SubscriptionManager(private val context: Context) {
     fun restoreAfterLogin(onDone: () -> Unit) {
         if (SCRIPT_URL.startsWith("PASTE_")) { onDone(); return }
         Thread {
+            // The plan check and the trial history do not depend on each other - ask for both at once
+            // (this path is only used with an older server that does not send them with the sign-in).
+            val trialThread = Thread { restoreTrialFromServer() }
+            trialThread.start()
             try {
                 val url = "$SCRIPT_URL?action=check&deviceId=${URLEncoder.encode(deviceId(), "UTF-8")}${accountQuery()}"
                 val json = JSONObject(httpGet(url))
                 if (json.optString("status") == "ok") applyServerPlan(json)
-                if (json.optBoolean("hasUnclaimed", false)) syncUnclaimedPayments()
+                if (json.optBoolean("hasUnclaimed", false)) Thread { syncUnclaimedPayments() }.start()
             } catch (e: Exception) {
                 // Offline - the normal background refresh will retry later.
             }
-            restoreTrialFromServer()
+            try { trialThread.join(20_000) } catch (e: InterruptedException) { /* continue */ }
             prefs.edit().putLong("lastStatusCheck", System.currentTimeMillis()).apply()
             mainHandler.post { onDone() }
         }.start()
@@ -295,14 +299,20 @@ class SubscriptionManager(private val context: Context) {
      * no further server calls. Unclaimed payments (rare) are synced quietly in the background.
      */
     fun applyLoginBundle(answer: JSONObject) {
-        answer.optJSONObject("plan")?.let { applyServerPlan(it) }
+        // One encrypted write instead of several - each write costs real time on slower phones.
+        val edit = prefs.edit()
+        answer.optJSONObject("plan")?.let {
+            edit.putLong("cachedExpiry", it.optLong("expiryAt", 0L))
+                .putString("cachedPlanType", it.optString("planType", ""))
+        }
         val trial = answer.optJSONObject("trial")
         if (trial != null && trial.optBoolean("used", false) && !prefs.contains("trialStartedAt")) {
             val startedAt = trial.optLong("startedAt", 0L)
-            if (startedAt > 0L) prefs.edit().putLong("trialStartedAt", startedAt).apply()
+            if (startedAt > 0L) edit.putLong("trialStartedAt", startedAt)
         }
-        prefs.edit().putLong("lastStatusCheck", System.currentTimeMillis()).apply()
-        if (answer.optBoolean("hasUnclaimed", false)) Thread { syncUnclaimedPayments() }.start()
+        // lastStatusCheck is deliberately NOT touched: the normal status check that runs as the app
+        // opens then also reports any unclaimed payments, without delaying the login.
+        edit.apply()
     }
 
     private fun applyServerPlan(json: JSONObject) {
