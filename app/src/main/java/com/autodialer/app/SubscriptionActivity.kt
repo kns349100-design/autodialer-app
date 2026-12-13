@@ -59,7 +59,7 @@ class SubscriptionActivity : AppCompatActivity(), PaymentResultWithDataListener 
             startRazorpayPayment("YEARLY", 999, "1 Year Access")
         }
         binding.btnCheckPayment.onTap {
-            sendPaymentProofOnWhatsApp()
+            contactSupport()
         }
 
         binding.btnRedeem.onTap {
@@ -254,17 +254,15 @@ class SubscriptionActivity : AppCompatActivity(), PaymentResultWithDataListener 
         dialog.show()
     }
 
-    /** Opens WhatsApp to the admin's number with the payment/order IDs pre-filled, so a
-     * payment that didn't auto-activate can be sorted out quickly. */
-    private fun sendPaymentProofOnWhatsApp() {
-        val message = "Hello, I have paid for ${getString(R.string.app_name)} but my plan is not active yet. Order: ${pendingOrderId ?: "-"}, Payment: ${lastPaymentId ?: "-"}. Please check."
-        val encodedMessage = java.net.URLEncoder.encode(message, "UTF-8")
-        val uri = Uri.parse("https://wa.me/919075034748?text=$encodedMessage")
-        try {
-            startActivity(Intent(Intent.ACTION_VIEW, uri))
-        } catch (e: Exception) {
-            Toast.makeText(this, "WhatsApp is not installed on this phone.", Toast.LENGTH_SHORT).show()
-        }
+    /** Opens the customer's mail app with a ready message to support (order / payment ids included). */
+    private fun contactSupport() {
+        SupportContact.emailForPaymentHelp(
+            this,
+            AuthManager(this).email(),
+            pendingOrderId,
+            lastPaymentId,
+            subscriptionManager.deviceId()
+        )
     }
 
     /** After successfully activating any plan (free trial started, payment verified, or a
