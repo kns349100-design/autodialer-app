@@ -13,6 +13,7 @@ android {
         targetSdk 34
         versionCode 3
         versionName "1.2.0"
+        resConfigs "en", "hi"
     }
 
     signingConfigs {
@@ -29,11 +30,19 @@ android {
             signingConfig signingConfigs.debug
         }
         release {
-            // R8: shrink + obfuscate + optimize. Rules (Razorpay, persisted enums, log stripping) live in
-            // proguard-rules.pro. FIRST RELEASE BUILD MUST BE SMOKE-TESTED on a device (login, payment, a dial).
+            signingConfig signingConfigs.debug
             minifyEnabled true
             shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+
+    splits {
+        abi {
+            enable true
+            reset()
+            include "arm64-v8a", "armeabi-v7a"
+            universalApk false
         }
     }
 
