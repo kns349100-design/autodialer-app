@@ -227,7 +227,7 @@ class LoginActivity : AppCompatActivity() {
         }
         binding.etEmail.setText(email)
         showOtpStep(email)
-        setStatus(Status.SUCCESS, "Code sent. Check inbox and Spam.")
+        setStatus(Status.SUCCESS, "Code sent.")
         val left = RESEND_SECONDS - (ageMs / 1000).toInt()
         if (left > 0) startResendCountdown(left) else stopCountdown()
     }
@@ -277,7 +277,7 @@ class LoginActivity : AppCompatActivity() {
             renderOtpBoxes()
             if (success) {
                 savePending(email)
-                setStatus(Status.SUCCESS, "Code sent. Check inbox and Spam.")
+                setStatus(Status.SUCCESS, "Code sent.")
                 startResendCountdown(RESEND_SECONDS)
             } else {
                 // stay on the OTP step so the user can simply tap Resend

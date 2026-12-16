@@ -127,9 +127,15 @@ class CallSequencerConcurrencyTest {
         // what CallEngine.dial() does with an index it was granted
         fun dispatch(idx: Int?) {
             if (idx == null) return
-            if (placed.get(idx) > 0) doubleDial.incrementAndGet()   // granted a lead that was already called
             if (Random.nextInt(10) == 0) seq.abortDial(idx)          // network drop: nothing placed
-            else if (seq.markDialIssued(idx)) placed.incrementAndGet(idx)
+            else if (seq.markDialIssued(idx)) {
+                // A REAL double dial is the same lead being confirmed (dial issued) twice. Checking
+                // "was this lead already placed?" when a grant is merely RECEIVED is not a double dial:
+                // after Stop + Continue a stale and a fresh grant holder can briefly both hold the same lead,
+                // and markDialIssued lets only ONE of them place the call (the other gets false). On a
+                // multi-core machine that harmless overlap tripped the old check at random.
+                if (placed.incrementAndGet(idx) > 1) doubleDial.incrementAndGet()
+            }
         }
 
         val ui = Thread {
@@ -138,7 +144,7 @@ class CallSequencerConcurrencyTest {
                 0 -> dispatch(seq.start())
                 1 -> dispatch(seq.continueSequence())
                 2 -> seq.pause()
-                3 -> seq.resume()
+                3 -> dispatch(seq.resume())
                 4 -> seq.stop()
                 else -> dispatch(seq.skip())
             }
@@ -182,13 +188,7 @@ class CallSequencerConcurrencyTest {
         var guard = 0
         while (guard++ < 10 * n) {
             seq.onCallConnected(); seq.onCallEnded()           // the in-flight call finishes
-            var idx = seq.continueSequence()
-            if (idx == null && seq.inFlightCount() > 0) {
-                // Storm stopped between granting an index and markDialIssued/abortDial
-                seq.abortDial(seq.currentIndex)
-                idx = seq.continueSequence()
-            }
-            if (idx == null) break                             // null only when nothing is left to dial
+            val idx = seq.continueSequence() ?: break            // null only when nothing is left to dial
             if (placed.get(idx) > 0) doubleDial.incrementAndGet()
             if (seq.markDialIssued(idx)) placed.incrementAndGet(idx)
         }
