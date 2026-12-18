@@ -16,7 +16,27 @@ android {
         resConfigs "en", "hi"
     }
 
+    // Release signing: reads keystore.properties (local) or environment variables (GitHub Actions).
+    // If neither is present, the release build falls back to the debug key so the build never breaks,
+    // but such an APK should NOT be distributed.
+    def ksProps = new Properties()
+    def ksFile = rootProject.file('keystore.properties')
+    if (ksFile.exists()) { ksFile.withInputStream { ksProps.load(it) } }
+    def ksPath  = ksProps['storeFile']     ?: System.getenv('RELEASE_KEYSTORE_PATH')
+    def ksPass  = ksProps['storePassword'] ?: System.getenv('RELEASE_KEYSTORE_PASSWORD')
+    def ksAlias = ksProps['keyAlias']      ?: System.getenv('RELEASE_KEY_ALIAS')
+    def ksKeyPw = ksProps['keyPassword']   ?: System.getenv('RELEASE_KEY_PASSWORD')
+    def hasReleaseKey = ksPath && ksPass && ksAlias && ksKeyPw && file(ksPath).exists()
+
     signingConfigs {
+        if (hasReleaseKey) {
+            release {
+                storeFile file(ksPath)
+                storePassword ksPass
+                keyAlias ksAlias
+                keyPassword ksKeyPw
+            }
+        }
         debug {
             storeFile file('debug.keystore')
             storePassword 'android'
@@ -30,12 +50,14 @@ android {
             signingConfig signingConfigs.debug
         }
         release {
-            signingConfig signingConfigs.debug
+            signingConfig hasReleaseKey ? signingConfigs.release : signingConfigs.debug
             minifyEnabled true
             shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }
+
+    if (!hasReleaseKey) { logger.warn('WARNING: no release keystore found - release APK is signed with the DEBUG key.') }
 
     splits {
         abi {
