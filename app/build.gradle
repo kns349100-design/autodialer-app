@@ -30,7 +30,7 @@ android {
 
     signingConfigs {
         if (hasReleaseKey) {
-            release {
+            create('release') {
                 storeFile file(ksPath)
                 storePassword ksPass
                 keyAlias ksAlias
